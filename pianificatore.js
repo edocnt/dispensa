@@ -19,25 +19,36 @@ const risultatiApiEl = document.getElementById("risultati-api");
 
 const cartDetailsEl = document.getElementById("cart-details");
 const cartToggleBtn = document.getElementById("cart-toggle-btn");
+const numPersoneEl = document.getElementById("num-persone");
+const btnPersoneMeno = document.getElementById("btn-persone-meno");
+const btnPersonePiu = document.getElementById("btn-persone-piu");
+
+const kpiCostoEl = document.getElementById("kpi-costo");
+const kpiCostoSubEl = document.getElementById("kpi-costo-sub");
+const kpiProdottiEl = document.getElementById("kpi-prodotti");
+const kpiProdottiSubEl = document.getElementById("kpi-prodotti-sub");
+const trafficBoxEl = document.getElementById("traffic-light");
+const tlTitleEl = document.getElementById("tl-title");
+const tlSubEl = document.getElementById("tl-sub");
+
 const listaCarrelloEl = document.getElementById("lista-carrello");
 const budgetMaxEl = document.getElementById("budget-max");
-const kpiCostoEl = document.getElementById("kpi-costo");
-const kpiImpattoEl = document.getElementById("kpi-impatto");
-const kpiImpattoSubEl = document.getElementById("kpi-impatto-sub");
 const statoBudgetEl = document.getElementById("stato-budget");
 const btnExportCsv = document.getElementById("btn-export-csv");
 const btnSvuota = document.getElementById("btn-svuota");
 
-const ICONA_FOGLIA = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
+const ICONA_FOGLIA = `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
 
 let alimenti = [];
 let carrello = window.leggiCarrello();
+let numPersone = window.leggiPersone();
 let graficoMacro = null;
 let ricercaInCorso = false;
 let cooldownTimer = null;
 let ultimiProdottiApi = [];
 
-// Sicurezza aggiuntiva per il filtro vegetariano (anche se il DB non è stato aggiornato)
+numPersoneEl.value = String(numPersone);
+
 const PAROLE_NON_VEG = [
   "pollo", "tacchino", "bovino", "suino", "vitello", "manzo", "maiale", "salsiccia", "spezzatino", "macinat",
   "orata", "branzino", "spigola", "salmone", "merluzzo", "nasello", "alici", "acciughe", "sarde",
@@ -95,6 +106,17 @@ function formattaPeso(grammi, unitaBase = "kg") {
   return `${Math.round(grammi)} ${suffisso}`;
 }
 
+function flashAggiunto(btn) {
+  if (!btn) return;
+  const orig = btn.textContent;
+  btn.textContent = "✓ Aggiunto";
+  btn.classList.add("btn-added");
+  setTimeout(() => {
+    btn.textContent = orig;
+    btn.classList.remove("btn-added");
+  }, 850);
+}
+
 function eCodiceABarre(testo) {
   return /^\d{8,14}$/.test(testo.replace(/\s+/g, ""));
 }
@@ -116,7 +138,7 @@ function estraiInizialiBrand(marca) {
 }
 
 function coloreDaTesto(testo) {
-  const palette = ["#2c536d", "#1f5c43", "#c9621e", "#6b4c7a", "#8c3b2b", "#3a6b5c"];
+  const palette = ["#1e4e79", "#1b5e43", "#c25e18", "#5b4a78", "#8c3b2b", "#2d6a62"];
   let hash = 0;
   for (let i = 0; i < testo.length; i++) hash = testo.charCodeAt(i) + ((hash << 5) - hash);
   return palette[Math.abs(hash) % palette.length];
@@ -126,8 +148,8 @@ function creaBadgeBrand(marca) {
   const nomePulito = (marca || "Marca N.D.").split(",")[0].trim();
   return `
     <div class="brand-pill">
-      <span class="brand-monogram" style="background-color:${coloreDaTesto(nomePulito)};" aria-hidden="true">${estraiInizialiBrand(nomePulito)}</span>
-      <span class="brand-name">${nomePulito}</span>
+      <span class="brand-monogram" style="background-color:${coloreDaTesto(nomePulito)};" aria-hidden="true">${window.escapeHtml(estraiInizialiBrand(nomePulito))}</span>
+      <span class="brand-name">${window.escapeHtml(nomePulito)}</span>
     </div>
   `;
 }
@@ -175,7 +197,7 @@ function renderFreschi() {
   conteggioAlimentiEl.textContent = `${filtrati.length} ${filtrati.length === 1 ? "alimento" : "alimenti"}`;
 
   if (filtrati.length === 0) {
-    grigliaAlimentiEl.innerHTML = `<p style="color:var(--colore-testo-tenue);">Nessun alimento trovato con questi filtri.</p>`;
+    grigliaAlimentiEl.innerHTML = `<p style="color:var(--ink-muted); grid-column:1/-1;">Nessun alimento trovato con questi filtri.</p>`;
     return;
   }
 
@@ -183,27 +205,28 @@ function renderFreschi() {
     const porzione = Number(a.porzione_g) || 100;
     const suffisso = a.unita === "l" ? "ml" : "g";
     const isVeg = eVegetariano(a);
+    const nomeEsc = window.escapeHtml(a.nome);
     return `
-      <article class="card" style="display:flex; flex-direction:column; gap:0.65rem;">
+      <article class="card card-fresh" style="display:flex; flex-direction:column; gap:0.6rem;">
         <div>
-          <div style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center;">
-            <span class="badge">${a.categoria}</span>
+          <div style="display:flex; flex-wrap:wrap; gap:0.32rem; align-items:center;">
+            <span class="badge">${window.escapeHtml(a.categoria)}</span>
             ${isVeg ? `<span class="badge badge-green">${ICONA_FOGLIA} Veg</span>` : ""}
           </div>
-          <h3 style="margin-top:0.45rem;">${a.nome}</h3>
-          <p style="margin:0; font-size:0.86rem; color:var(--colore-testo-tenue);">
-            <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${a.unita}</span> · ${a.kcal_100g} kcal/100${suffisso}
+          <h3 style="margin-top:0.42rem;">${nomeEsc}</h3>
+          <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">
+            <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${window.escapeHtml(a.unita)}</span> · ${a.kcal_100g} kcal/100${suffisso}
           </p>
         </div>
 
         <div class="add-controls">
           <div class="qty-row">
-            <label for="fresco-qty-${a.id}" class="sr-only">Quantità in ${suffisso} per ${a.nome}</label>
-            <input type="number" id="fresco-qty-${a.id}" class="qty-input mono" value="${porzione}" min="1" step="10">
+            <label for="fresco-qty-${a.id}" class="sr-only">Quantità in ${suffisso} per ${nomeEsc}</label>
+            <input type="number" id="fresco-qty-${a.id}" class="qty-input mono" value="${porzione}" min="1" max="50000" step="10">
             <span class="qty-unit mono">${suffisso}</span>
-            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiFresco(${a.id}, false)">Aggiungi</button>
+            <button type="button" class="btn btn-primary btn-small" data-add-fresco="${a.id}" data-porzione="false">Aggiungi</button>
           </div>
-          <button type="button" class="btn btn-secondary btn-small" style="width:100%;" onclick="aggiungiFresco(${a.id}, true)">
+          <button type="button" class="btn btn-secondary btn-small" style="width:100%;" data-add-fresco="${a.id}" data-porzione="true">
             + 1 porzione (${porzione} ${suffisso})
           </button>
         </div>
@@ -212,14 +235,20 @@ function renderFreschi() {
   }).join("");
 }
 
-window.aggiungiFresco = function (id, usaPorzione) {
+grigliaAlimentiEl.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-add-fresco]");
+  if (!btn) return;
+  const id = Number(btn.dataset.addFresco);
+  const usaPorzione = btn.dataset.porzione === "true";
   const a = alimenti.find(item => item.id === id);
   if (!a) return;
-  let qty = Number(a.porzione_g) || 100;
+
+  const porzione = Number(a.porzione_g) || 100;
+  let qty = porzione;
   if (!usaPorzione) {
     const input = document.getElementById(`fresco-qty-${id}`);
     qty = parseFloat(input?.value);
-    if (isNaN(qty) || qty <= 0) {
+    if (isNaN(qty) || qty <= 0 || qty > 50000) {
       input?.focus();
       return;
     }
@@ -237,6 +266,7 @@ window.aggiungiFresco = function (id, usaPorzione) {
       nome: a.nome,
       marca: a.categoria,
       unitaBase: a.unita,
+      stepG: porzione,
       grammi: qty,
       prezzoKg: Number(a.prezzo_medio),
       co2Kg: Number(a.co2_kg),
@@ -248,7 +278,8 @@ window.aggiungiFresco = function (id, usaPorzione) {
 
   window.salvaCarrello(carrello);
   renderCarrello();
-};
+  flashAggiunto(btn);
+});
 
 // === CONFEZIONATI (OPEN FOOD FACTS) ===
 function impostaStatoPulsantiApi(disabilitati, testo = "Cerca prodotto") {
@@ -275,10 +306,11 @@ function avviaCooldown(secondi = 3) {
 
 function renderRisultatiApi(prodotti, queryLabel) {
   ultimiProdottiApi = prodotti;
-  mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci i grammi e aggiungili al carrello.`, "ok");
+  mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci la quantità e aggiungili al carrello.`, "ok");
 
   risultatiApiEl.innerHTML = prodotti.map((p, idx) => {
     const nome = p.product_name_it || p.product_name || "Prodotto senza nome";
+    const nomeEsc = window.escapeHtml(nome);
     const marca = p.brands || "Marca N.D.";
     const unitaBase = rilevaUnitaBase(p);
     const suffisso = unitaBase === "l" ? "ml" : "g";
@@ -287,27 +319,27 @@ function renderRisultatiApi(prodotti, queryLabel) {
     const img = p.image_front_small_url || "";
 
     return `
-      <article class="card card-accent-info" style="display:flex; flex-direction:column; gap:0.65rem;">
+      <article class="card card-packaged" style="display:flex; flex-direction:column; gap:0.6rem;">
         <div>
           ${creaBadgeBrand(marca)}
-          ${img ? `<img src="${img}" alt="Confezione di ${nome}" style="max-height:92px; margin:0.6rem auto; border-radius:8px; object-fit:contain;">` : ""}
-          <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.35rem;">
-            <span class="badge badge-info">Nutri-Score: ${nutriscore}</span>
+          ${img ? `<img src="${window.escapeHtml(img)}" alt="Confezione di ${nomeEsc}" style="max-height:92px; margin:0.6rem auto; border-radius:8px; object-fit:contain;">` : ""}
+          <div style="display:flex; flex-wrap:wrap; gap:0.32rem; margin-top:0.32rem;">
+            <span class="badge badge-slate">Nutri-Score: ${window.escapeHtml(nutriscore)}</span>
             <span class="badge">Per 100 ${suffisso}</span>
           </div>
-          <h3 style="margin-top:0.4rem;">${nome}</h3>
-          <p style="margin:0; font-size:0.82rem; color:var(--colore-testo-tenue);">
+          <h3 style="margin-top:0.4rem;">${nomeEsc}</h3>
+          <p style="margin:0; font-size:0.82rem; color:var(--ink-muted);">
             ${kcal !== undefined ? `${Math.round(kcal)} kcal/100${suffisso}` : "Energia N.D."}
-            ${p.quantity ? ` · ${p.quantity}` : ""}
+            ${p.quantity ? ` · ${window.escapeHtml(p.quantity)}` : ""}
           </p>
         </div>
 
         <div class="add-controls">
           <div class="qty-row">
-            <label for="api-qty-${idx}" class="sr-only">Quantità in ${suffisso} per ${nome}</label>
-            <input type="number" id="api-qty-${idx}" class="qty-input mono" value="100" min="1" step="10">
+            <label for="api-qty-${idx}" class="sr-only">Quantità in ${suffisso} per ${nomeEsc}</label>
+            <input type="number" id="api-qty-${idx}" class="qty-input mono" value="100" min="1" max="50000" step="10">
             <span class="qty-unit mono">${suffisso}</span>
-            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiConfezionato(${idx})">Aggiungi</button>
+            <button type="button" class="btn btn-slate btn-small" data-add-api="${idx}">Aggiungi</button>
           </div>
         </div>
       </article>
@@ -315,12 +347,16 @@ function renderRisultatiApi(prodotti, queryLabel) {
   }).join("");
 }
 
-window.aggiungiConfezionato = function (idx) {
+risultatiApiEl.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-add-api]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.addApi);
   const p = ultimiProdottiApi[idx];
   if (!p) return;
+
   const input = document.getElementById(`api-qty-${idx}`);
   const qty = parseFloat(input?.value);
-  if (isNaN(qty) || qty <= 0) {
+  if (isNaN(qty) || qty <= 0 || qty > 50000) {
     input?.focus();
     return;
   }
@@ -342,6 +378,7 @@ window.aggiungiConfezionato = function (idx) {
       nome,
       marca,
       unitaBase,
+      stepG: 50,
       grammi: qty,
       prezzoKg: null,
       co2Kg: null,
@@ -353,7 +390,8 @@ window.aggiungiConfezionato = function (idx) {
 
   window.salvaCarrello(carrello);
   renderCarrello();
-};
+  flashAggiunto(btn);
+});
 
 async function eseguiRicercaApi(rawQuery) {
   const query = rawQuery.trim();
@@ -407,20 +445,51 @@ async function eseguiRicercaApi(rawQuery) {
   }
 }
 
-// === CARRELLO ===
-window.rimuoviItem = function (chiave) {
-  carrello = carrello.filter(i => i.chiave !== chiave);
+// === CARRELLO: EVENT DELEGATION (-, +, ✕) ===
+listaCarrelloEl.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const chiave = btn.dataset.chiave;
+  const item = carrello.find(i => i.chiave === chiave);
+  if (!item) return;
+
+  const step = Number(item.stepG) || 50;
+  if (action === "inc") {
+    item.grammi += step;
+  } else if (action === "dec") {
+    item.grammi = Math.round((item.grammi - step) * 100) / 100;
+    if (item.grammi <= 0) carrello = carrello.filter(i => i.chiave !== chiave);
+  } else if (action === "del") {
+    carrello = carrello.filter(i => i.chiave !== chiave);
+  }
+
   window.salvaCarrello(carrello);
   renderCarrello();
-};
+});
+
+function aggiornaPersone(nuovo) {
+  numPersone = window.salvaPersone(nuovo);
+  numPersoneEl.value = String(numPersone);
+  renderCarrello();
+}
+btnPersoneMeno.addEventListener("click", () => aggiornaPersone(numPersone - 1));
+btnPersonePiu.addEventListener("click", () => aggiornaPersone(numPersone + 1));
+numPersoneEl.addEventListener("change", () => aggiornaPersone(numPersoneEl.value));
 
 function renderCarrello() {
+  const nFreschi = carrello.filter(i => i.tipo === "fresco").length;
+  const nConf = carrello.filter(i => i.tipo === "confezionato").length;
+  kpiProdottiEl.textContent = String(carrello.length);
+  kpiProdottiSubEl.textContent = carrello.length === 0 ? "carrello vuoto" : `${nFreschi} freschi · ${nConf} conf.`;
+
   if (carrello.length === 0) {
-    listaCarrelloEl.innerHTML = `<li style="color:var(--colore-testo-tenue); font-size:0.9rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
+    listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.88rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
     kpiCostoEl.textContent = "0,00 €";
-    kpiImpattoEl.textContent = "0 km";
-    kpiImpattoEl.style.color = "var(--colore-primario)";
-    kpiImpattoSubEl.textContent = "equivalenti in auto";
+    kpiCostoSubEl.textContent = "0,00 € a persona";
+    trafficBoxEl.setAttribute("data-level", "none");
+    tlTitleEl.textContent = "Impatto freschi";
+    tlSubEl.textContent = "Aggiungi un alimento fresco";
     statoBudgetEl.style.display = "none";
     aggiornaGrafico(0, 0, 0);
     return;
@@ -428,55 +497,83 @@ function renderCarrello() {
 
   let totCosto = 0;
   let totCo2 = 0;
+  let hasCo2 = false;
   let totProt = 0, totCarb = 0, totGrassi = 0;
 
   listaCarrelloEl.innerHTML = carrello.map(item => {
     const kg = item.grammi / 1000;
     const p100 = item.grammi / 100;
-    const subCosto = item.prezzoKg !== null ? kg * item.prezzoKg : null;
+    const subCosto = item.prezzoKg !== null && item.prezzoKg !== undefined ? kg * Number(item.prezzoKg) : null;
     if (subCosto !== null) totCosto += subCosto;
-    if (item.co2Kg !== null) totCo2 += kg * item.co2Kg;
+    if (item.co2Kg !== null && item.co2Kg !== undefined) {
+      totCo2 += kg * Number(item.co2Kg);
+      hasCo2 = true;
+    }
 
-    totProt += p100 * (item.proteine100 || 0);
-    totCarb += p100 * (item.carboidrati100 || 0);
-    totGrassi += p100 * (item.grassi100 || 0);
+    totProt += p100 * (Number(item.proteine100) || 0);
+    totCarb += p100 * (Number(item.carboidrati100) || 0);
+    totGrassi += p100 * (Number(item.grassi100) || 0);
 
-    const etichettaSub = subCosto !== null ? formattaEuro(subCosto) : "confezionato";
+    const chiaveEsc = window.escapeHtml(item.chiave);
+    const nomeEsc = window.escapeHtml(item.nome);
+    const metaSub = subCosto !== null ? formattaEuro(subCosto) : "confezionato";
     return `
-      <li class="cart-item">
-        <div>
-          <strong>${item.nome}</strong><br>
-          <span class="mono" style="font-size:0.78rem; color:var(--colore-testo-tenue);">${formattaPeso(item.grammi, item.unitaBase)} · ${etichettaSub}</span>
+      <li class="cart-item ${item.tipo === "confezionato" ? "is-packaged" : ""}">
+        <div class="cart-item-info">
+          <span class="cart-item-name" title="${nomeEsc}">${nomeEsc}</span>
+          <span class="cart-item-meta">${formattaPeso(item.grammi, item.unitaBase)} · ${metaSub}</span>
         </div>
-        <button type="button" class="btn btn-secondary btn-small" onclick="rimuoviItem('${item.chiave}')" aria-label="Rimuovi ${item.nome}">✕</button>
+        <div class="cart-item-actions">
+          <button type="button" class="btn btn-secondary btn-icon" data-action="dec" data-chiave="${chiaveEsc}" aria-label="Riduci quantità di ${nomeEsc}">−</button>
+          <button type="button" class="btn btn-secondary btn-icon" data-action="inc" data-chiave="${chiaveEsc}" aria-label="Aumenta quantità di ${nomeEsc}">+</button>
+          <button type="button" class="btn btn-secondary btn-icon" data-action="del" data-chiave="${chiaveEsc}" aria-label="Rimuovi ${nomeEsc}">✕</button>
+        </div>
       </li>
     `;
   }).join("");
 
   kpiCostoEl.textContent = formattaEuro(totCosto);
+  kpiCostoSubEl.textContent = `${formattaEuro(totCosto / numPersone)} a persona`;
 
-  // Conversione intuitiva: 1 kg CO2 ≈ 5 km in auto (media ~0,2 kg/km)
-  const kmAuto = Math.round(totCo2 * 5);
-  kpiImpattoEl.textContent = `~${kmAuto} km`;
-  if (kmAuto <= 10) {
-    kpiImpattoEl.style.color = "var(--colore-veg)";
-    kpiImpattoSubEl.textContent = `Impatto basso (${totCo2.toFixed(1).replace(".", ",")} kg CO₂)`;
-  } else if (kmAuto <= 30) {
-    kpiImpattoEl.style.color = "var(--colore-accento)";
-    kpiImpattoSubEl.textContent = `Impatto medio (${totCo2.toFixed(1).replace(".", ",")} kg CO₂)`;
+  // Semaforo CO₂ scalato sul numero di persone / pasti (1 kg CO₂ ≈ 5 km auto benzina)
+  if (!hasCo2) {
+    trafficBoxEl.setAttribute("data-level", "none");
+    tlTitleEl.textContent = "Solo confezionati";
+    tlSubEl.textContent = "Aggiungi freschi per stimare CO₂";
   } else {
-    kpiImpattoEl.style.color = "#8f1d1d";
-    kpiImpattoSubEl.textContent = `Impatto alto (${totCo2.toFixed(1).replace(".", ",")} kg CO₂)`;
+    const co2Persona = totCo2 / numPersone;
+    const kmPersona = co2Persona * 5;
+    const kmLabel = kmPersona < 1 ? kmPersona.toFixed(1).replace(".", ",") : String(Math.round(kmPersona));
+    const co2Label = co2Persona.toFixed(2).replace(".", ",");
+
+    if (co2Persona <= 0.8) {
+      trafficBoxEl.setAttribute("data-level", "green");
+      tlTitleEl.textContent = `Green · ~${kmLabel} km/p`;
+      tlSubEl.textContent = `Basso (${co2Label} kg CO₂/p, ÷${numPersone})`;
+    } else if (co2Persona <= 2.2) {
+      trafficBoxEl.setAttribute("data-level", "amber");
+      tlTitleEl.textContent = `Medio · ~${kmLabel} km/p`;
+      tlSubEl.textContent = `Moderato (${co2Label} kg CO₂/p, ÷${numPersone})`;
+    } else {
+      trafficBoxEl.setAttribute("data-level", "red");
+      tlTitleEl.textContent = `Alto · ~${kmLabel} km/p`;
+      tlSubEl.textContent = `Elevato (${co2Label} kg CO₂/p, ÷${numPersone})`;
+    }
   }
 
+  // Budget check
   const budgetMax = Number(budgetMaxEl.value) || 0;
-  statoBudgetEl.style.display = "block";
-  if (totCosto <= budgetMax) {
-    statoBudgetEl.className = "status-box status-ok";
-    statoBudgetEl.textContent = `Rientri nel budget: restano ${formattaEuro(budgetMax - totCosto)}.`;
+  if (nFreschi === 0) {
+    statoBudgetEl.style.display = "none";
   } else {
-    statoBudgetEl.className = "status-box status-warn";
-    statoBudgetEl.textContent = `Budget superato di ${formattaEuro(totCosto - budgetMax)}.`;
+    statoBudgetEl.style.display = "block";
+    if (totCosto <= budgetMax) {
+      statoBudgetEl.className = "status-box status-ok";
+      statoBudgetEl.textContent = `Rientri nel budget: restano ${formattaEuro(budgetMax - totCosto)}.`;
+    } else {
+      statoBudgetEl.className = "status-box status-error";
+      statoBudgetEl.textContent = `Budget superato di ${formattaEuro(totCosto - budgetMax)}.`;
+    }
   }
 
   aggiornaGrafico(Math.round(totProt), Math.round(totCarb), Math.round(totGrassi));
@@ -486,7 +583,7 @@ function aggiornaGrafico(prot, carb, grassi) {
   const ctx = document.getElementById("grafico-macro");
   const hasDati = prot + carb + grassi > 0;
   const dati = hasDati ? [prot, carb, grassi] : [1, 1, 1];
-  const colori = hasDati ? ["#1f5c43", "#c9621e", "#2c536d"] : ["#e5e2d9", "#e5e2d9", "#e5e2d9"];
+  const colori = hasDati ? ["#1b5e43", "#c25e18", "#1e4e79"] : ["#e2ddd2", "#e2ddd2", "#e2ddd2"];
 
   if (graficoMacro) {
     graficoMacro.data.datasets[0].data = dati;
@@ -509,6 +606,7 @@ function aggiornaGrafico(prot, carb, grassi) {
   });
 }
 
+// === EVENTI ===
 filtroRicercaEl.addEventListener("input", renderFreschi);
 filtroCategoriaEl.addEventListener("change", renderFreschi);
 filtroVegEl.addEventListener("change", renderFreschi);

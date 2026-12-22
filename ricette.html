@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -27,27 +27,35 @@
 
   <main id="contenuto" class="container">
     <h1>Cosa puoi cucinare oggi</h1>
-    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti solo le idee pertinenti e il tempo stimato.</p>
+    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti solo le ricette pertinenti e il tempo stimato.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
     </div>
 
     <div class="card" style="margin-bottom: 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
-      <p id="testo-riepilogo" style="margin:0; font-size:0.94rem;"></p>
+      <p id="testo-riepilogo" style="margin:0; font-size:0.93rem;"></p>
       <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
         <label class="check-pill" for="filtro-ricette-veg">
           <input type="checkbox" id="filtro-ricette-veg">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          <span class="check-pill-dot" aria-hidden="true"></span>
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           Solo vegetariane
         </label>
-        <a href="pianificatore.html" class="btn btn-secondary btn-small">Modifica spesa</a>
+        <a href="pianificatore.html" class="btn btn-primary btn-small">Modifica spesa</a>
       </div>
     </div>
 
-    <section aria-labelledby="titolo-pronte" style="margin-bottom: 1.75rem;">
-      <h2 id="titolo-pronte">Consigliate per il tuo carrello</h2>
-      <div id="griglia-ricette-compatibili" class="grid-3"></div>
+    <div id="box-vuoto" class="status-box" hidden style="margin-bottom:1.5rem;"></div>
+
+    <section id="sezione-pronte" hidden aria-labelledby="titolo-pronte" style="margin-bottom: 1.75rem;">
+      <h2 id="titolo-pronte" class="section-heading is-ready">Pronte con quello che hai</h2>
+      <div id="griglia-pronte" class="grid-3"></div>
+    </section>
+
+    <section id="sezione-quasi" hidden aria-labelledby="titolo-quasi" style="margin-bottom: 1.75rem;">
+      <h2 id="titolo-quasi" class="section-heading is-almost">Quasi pronte (manca 1 ingrediente)</h2>
+      <div id="griglia-quasi" class="grid-3"></div>
     </section>
 
     <details id="details-altre" class="disclosure">
@@ -55,18 +63,18 @@
         <span>Esplora tutto il ricettario (<span id="conteggio-altre">0</span> ricette)</span>
         <span class="badge">Apri / Chiudi</span>
       </summary>
-      <div id="griglia-ricette-tutte" class="grid-3"></div>
+      <div id="griglia-tutte" class="grid-3"></div>
     </details>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p style="margin: 0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione sono indicativi.</p>
+      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione sono indicativi.</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
-  <script src="ricette.js"></script>
+  <script src="app.js?v=6"></script>
+  <script src="ricette.js?v=6"></script>
 </body>
 </html>
