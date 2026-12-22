@@ -17,9 +17,72 @@ let tutteRicette = [];
 let relazioni = [];
 let mappaAlimenti = new Map();
 
+// Mappa ufficiale: tag Open Food Facts (categories_tags) -> gruppo ricetta
+const TAG_OFF_TO_GRUPPO = {
+  "en:pastas": "pasta",
+  "en:dry-pastas": "pasta",
+  "en:fresh-pastas": "pasta",
+  "en:spaghetti": "pasta",
+  "en:penne": "pasta",
+  "en:fusilli": "pasta",
+  "en:rigatoni": "pasta",
+  "en:gnocchi": "pasta",
+  "en:rices": "riso",
+  "en:white-rices": "riso",
+  "en:basmati-rices": "riso",
+  "en:carnaroli-rices": "riso",
+  "en:arborio-rices": "riso",
+  "en:tomatoes": "pomodoro",
+  "en:tomato-sauces": "pomodoro",
+  "en:tomato-purees": "pomodoro",
+  "en:canned-tomatoes": "pomodoro",
+  "en:tunas": "tonno",
+  "en:canned-tunas": "tonno",
+  "en:salmons": "salmone",
+  "en:smoked-salmons": "salmone",
+  "en:chickpeas": "ceci",
+  "en:lentils": "lenticchie",
+  "en:beans": "fagioli",
+  "en:white-beans": "fagioli",
+  "en:borlotti-beans": "fagioli",
+  "en:eggs": "uova",
+  "en:milks": "latte",
+  "en:yogurts": "yogurt",
+  "en:greek-style-yogurts": "yogurt",
+  "en:mozzarella": "mozzarella",
+  "en:ricotta": "ricotta",
+  "en:parmesan": "parmigiano",
+  "en:grana-padano": "parmigiano",
+  "en:pecorino": "pecorino",
+  "en:breads": "pane",
+  "en:whole-wheat-breads": "pane",
+  "en:focaccia": "focaccia",
+  "en:potatoes": "patate",
+  "en:onions": "cipolla",
+  "en:garlics": "aglio",
+  "en:carrots": "carote",
+  "en:zucchini": "zucchine",
+  "en:eggplants": "melanzane",
+  "en:bell-peppers": "peperoni",
+  "en:mushrooms": "funghi",
+  "en:spinach": "spinaci",
+  "en:chicken": "pollo",
+  "en:turkey": "tacchino",
+  "en:walnuts": "noci",
+  "en:almonds": "mandorle",
+  "en:pistachios": "pistacchi",
+  "en:apples": "mele",
+  "en:pears": "pere",
+  "en:bananas": "banane",
+  "en:oranges": "arance",
+  "en:lemons": "limone",
+  "en:kiwis": "kiwi",
+  "en:strawberries": "fragole"
+};
+
 const SINONIMI = {
   riso: ["riso", "carnaroli", "arborio", "basmati", "risotto"],
-  pasta: ["pasta", "spaghett", "penne", "rigaton", "fusill", "maccheron", "tagliatell", "farfall", "linguin", "bucatin", "tortellin", "gnocch"],
+  pasta: ["pasta", "spaghett", "penne", "rigaton", "fusill", "maccheron", "tagliatell", "farfall", "linguin", "bucatin", "tortellin", "gnocch", "mezze maniche", "conchigl", "trofie", "orecchiett"],
   macinato: ["macinat", "bovin", "manzo", "suino", "ragù", "ragu"],
   pomodoro: ["pomodor", "passata", "datterin", "ramat", "pelat", "polpa di pomodor"],
   ceci: ["ceci", "cecio"],
@@ -108,13 +171,22 @@ function ricettaEVeg(r) {
   return r.vegetariana === true;
 }
 
-function trovaGruppi(testo) {
+function trovaGruppi(testo, categorieTags = []) {
   const t = (testo || "").toLowerCase();
   const trovati = new Set();
 
-  // Esclusioni esplicite per evitare falsi positivi come "Patate comuni a pasta gialla" -> gruppo "pasta"
+  // 1. Priorità ai categories_tags ufficiali di Open Food Facts
+  if (Array.isArray(categorieTags)) {
+    for (const tag of categorieTags) {
+      const gruppo = TAG_OFF_TO_GRUPPO[tag];
+      if (gruppo) trovati.add(gruppo);
+    }
+  }
+
+  // 2. Evita falsi positivi tipo "Patate comuni a pasta gialla" -> gruppo "pasta"
   const ePatataPastaColorata = t.includes("patat") && /pasta\s+(gialla|bianca|rossa|soda)/i.test(t);
 
+  // 3. Fallback testuale sui sinonimi
   for (const [gruppo, parole] of Object.entries(SINONIMI)) {
     if (gruppo === "pasta" && ePatataPastaColorata) continue;
 
@@ -133,7 +205,7 @@ function matchaIngrediente(nomeIngrediente, itemCarrello) {
   if (itemCarrello.tipo === "fresco" && itemLow === ingLow) return true;
   if (itemCarrello.tipo === "fresco") return false;
   const gruppiIng = trovaGruppi(ingLow);
-  const gruppiItem = trovaGruppi(itemLow);
+  const gruppiItem = trovaGruppi(itemLow, itemCarrello.categorie);
   for (const g of gruppiIng) {
     if (gruppiItem.has(g)) return true;
   }
@@ -184,6 +256,7 @@ function renderCardRicetta(r, stato) {
 function renderPagina() {
   const carrello = window.leggiCarrello();
   const soloVeg = filtroVegEl.checked;
+  const confezionati = carrello.filter(item => item.tipo !== "fresco");
 
   testoRiepilogoEl.innerHTML = carrello.length > 0
     ? `Nel carrello hai <strong>${carrello.length}</strong> ${carrello.length === 1 ? "prodotto" : "prodotti"} (tra freschi e confezionati).`
@@ -196,7 +269,28 @@ function renderPagina() {
       const richiestiNomi = richiestiIds.map(id => mappaAlimenti.get(id)).filter(Boolean);
       const presentiNomi = richiestiNomi.filter(nomeIng => carrello.some(item => matchaIngrediente(nomeIng, item)));
       const mancantiNomi = richiestiNomi.filter(nomeIng => !carrello.some(item => matchaIngrediente(nomeIng, item)));
-      return { ...r, richiestiNomi, presentiNomi, mancantiNomi };
+
+      // Match diretto sui confezionati anche tramite titolo e descrizione ricetta
+      const gruppiRicetta = trovaGruppi(`${r.titolo || ""} ${r.descrizione || ""}`);
+      const matchConfezionati = [];
+      for (const item of confezionati) {
+        const gruppiItem = trovaGruppi(item.nome, item.categorie);
+        for (const g of gruppiItem) {
+          if (gruppiRicetta.has(g)) {
+            if (!matchConfezionati.includes(item.nome)) matchConfezionati.push(item.nome);
+            break;
+          }
+        }
+      }
+
+      const tuttiPresenti = [...presentiNomi];
+      for (const nomeConf of matchConfezionati) {
+        if (!tuttiPresenti.some(p => p.toLowerCase() === nomeConf.toLowerCase())) {
+          tuttiPresenti.push(nomeConf);
+        }
+      }
+
+      return { ...r, richiestiNomi, presentiNomi: tuttiPresenti, mancantiNomi };
     })
     .sort((a, b) => b.presentiNomi.length - a.presentiNomi.length || a.mancantiNomi.length - b.mancantiNomi.length || a.tempo_min - b.tempo_min);
 

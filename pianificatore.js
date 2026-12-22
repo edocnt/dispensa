@@ -718,3 +718,5 @@ btnExportCsv.addEventListener("click", () => {
 
 caricaAlimenti();
 renderCarrello();
+// Quando costruisci l'oggetto prodotto da passare a aggiungiAlCarrello(...)
+categorie: Array.isArray(prodotto.categories_tags) ? prodotto.categories_tags : []
