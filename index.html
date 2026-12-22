@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispensa Consapevole — Spesa, nutrizione e impatto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Dispensa Consapevole</a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li><a href="pianificatore.html">Pianificatore</a></li>
+          <li><a href="verifica.html">Verifica Barcode</a></li>
+          <li><a href="metodologia.html">Metodologia</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenuto" class="container">
+    <section class="card" style="padding: 2.5rem 2rem; margin-bottom: 2rem;">
+      <span class="badge badge-green">Strumento gratuito per la spesa settimanale</span>
+      <h1 style="margin-top: 0.75rem;">Pianifica la spesa guardando budget, nutrienti e CO₂ nello stesso posto.</h1>
+      <p class="lead">
+        Combina alimenti freschi e sfusi dal nostro database curato, verifica i prodotti confezionati
+        reali tramite codice a barre e scopri quali ricette puoi cucinare subito senza sprechi.
+      </p>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
+        <a href="pianificatore.html" class="btn btn-primary">Apri il Pianificatore</a>
+        <a href="verifica.html" class="btn btn-secondary">Verifica un prodotto reale</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="titolo-funzioni">
+      <h2 id="titolo-funzioni">Come funziona</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>1. Carrello intelligente</h3>
+          <p>Scegli quantità e alimenti da un catalogo relazionale ospitato su Supabase. Ogni modifica ricalcola in tempo reale spesa totale, macro-nutrienti e impatto ambientale.</p>
+        </article>
+        <article class="card">
+          <h3>2. Ricette sbloccate</h3>
+          <p>In base agli ingredienti che metti nel carrello, il sito incrocia le tabelle di Supabase e ti segnala subito le ricette che puoi preparare o a cui manca un solo ingrediente.</p>
+        </article>
+        <article class="card">
+          <h3>3. Verifica prodotti confezionati</h3>
+          <p>Interroga in tempo reale le API pubbliche di Open Food Facts inserendo un codice a barre per leggere Nutri-Score, allergeni e valori nutrizionali reali.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin: 0;">Progetto didattico <strong>Dispensa Consapevole</strong> · Dati prodotti confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL).</p>
+    </div>
+  </footer>
+</body>
+</html>

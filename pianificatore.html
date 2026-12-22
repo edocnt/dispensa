@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pianificatore Spesa — Dispensa Consapevole</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Dispensa Consapevole</a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="pianificatore.html" aria-current="page">Pianificatore</a></li>
+          <li><a href="verifica.html">Verifica Barcode</a></li>
+          <li><a href="metodologia.html">Metodologia</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenuto" class="container">
+    <h1>Pianificatore di spesa</h1>
+    <p class="lead">Filtra gli alimenti, aggiungili al carrello e osserva budget, bilanciamento nutrizionale e CO₂ stimata.</p>
+
+    <div id="stato-pianificatore" class="status-box" role="status" aria-live="polite">
+      Caricamento del catalogo alimenti da Supabase…
+    </div>
+
+    <div class="planner-layout">
+      <!-- COLONNA SINISTRA: CATALOGO -->
+      <section aria-labelledby="titolo-catalogo">
+        <h2 id="titolo-catalogo">Catalogo alimenti</h2>
+
+        <div class="filters-bar">
+          <div>
+            <label for="filtro-ricerca" style="font-size:0.85rem; font-weight:600;">Cerca alimento</label>
+            <input type="text" id="filtro-ricerca" placeholder="Es. pasta, ceci, uova…">
+          </div>
+          <div>
+            <label for="filtro-categoria" style="font-size:0.85rem; font-weight:600;">Categoria</label>
+            <select id="filtro-categoria">
+              <option value="Tutte">Tutte le categorie</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="griglia-alimenti" class="grid-2"></div>
+      </section>
+
+      <!-- COLONNA DESTRA: CARRELLO + GRAFICO + RICETTE -->
+      <aside aria-labelledby="titolo-carrello">
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h2 id="titolo-carrello">La tua spesa</h2>
+
+          <label for="budget-max" style="font-size:0.85rem; font-weight:600;">Budget massimo (€)</label>
+          <input type="number" id="budget-max" value="25" min="1" step="1" style="margin-top:0.25rem;">
+
+          <div class="kpi-row">
+            <div class="kpi-item">
+              <span class="kpi-label">Costo stimato</span>
+              <span id="kpi-costo" class="kpi-value">0,00 €</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Impatto CO₂</span>
+              <span id="kpi-co2" class="kpi-value">0,00 kg</span>
+            </div>
+          </div>
+
+          <div id="stato-budget" class="status-box status-ok" style="display:none; margin-bottom:1rem;"></div>
+
+          <ul id="lista-carrello" class="cart-list">
+            <li style="color: var(--colore-testo-tenue); font-size:0.95rem;">Il carrello è vuoto. Aggiungi un alimento dal catalogo.</li>
+          </ul>
+
+          <div class="chart-wrapper">
+            <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti del carrello" role="img"></canvas>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" id="btn-export-csv" class="btn btn-primary btn-small">Esporta CSV</button>
+            <button type="button" id="btn-svuota" class="btn btn-secondary btn-small">Svuota carrello</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Ricette cucinabili con il carrello</h3>
+          <div id="lista-ricette" style="font-size:0.95rem; color: var(--colore-testo-tenue);">
+            Aggiungi degli ingredienti per scoprire cosa puoi preparare.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin: 0;">Dati catalogo e ricette ospitati su Supabase · Grafici: Chart.js · Esportazione CSV: Papa Parse.</p>
+    </div>
+  </footer>
+
+  <!-- Librerie da CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5"></script>
+  <script src="app.js"></script>
+  <script src="pianificatore.js"></script>
+</body>
+</html>

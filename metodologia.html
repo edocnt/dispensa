@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metodologia e Fonti — Dispensa Consapevole</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Dispensa Consapevole</a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="pianificatore.html">Pianificatore</a></li>
+          <li><a href="verifica.html">Verifica Barcode</a></li>
+          <li><a href="metodologia.html" aria-current="page">Metodologia</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenuto" class="container">
+    <h1>Metodologia, fonti e licenze</h1>
+    <p class="lead">Trasparenza su come sono calcolati gli indicatori e su quali sorgenti esterne si appoggia il progetto.</p>
+
+    <div class="grid-2">
+      <article class="card">
+        <h2>Database alimenti e ricette (Supabase)</h2>
+        <p>I prezzi medi (€/kg o €/l) e le stime di CO₂ equivalente per gli alimenti sfusi e freschi sono raccolti in un database relazionale su Supabase (tabelle <code>alimenti</code>, <code>ricette</code>, <code>ricette_alimenti</code>) accessibile in sola lettura pubblica.</p>
+      </article>
+      <article class="card">
+        <h2>Prodotti confezionati (Open Food Facts)</h2>
+        <p>La pagina <em>Verifica Barcode</em> interroga direttamente da browser l'API v2 pubblica di Open Food Facts, priva di API key e con supporto CORS, distribuita con licenza <strong>Open Database License (ODbL)</strong>.</p>
+      </article>
+      <article class="card">
+        <h2>Librerie esterne da CDN</h2>
+        <ul>
+          <li><strong>@supabase/supabase-js</strong>: lettura asincrona delle tabelle relazionali.</li>
+          <li><strong>Chart.js</strong>: visualizzazione in tempo reale dei macro-nutrienti del carrello.</li>
+          <li><strong>Papa Parse</strong>: generazione ed esportazione del file CSV della lista della spesa.</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>Caratteri tipografici</h2>
+        <p><em>Plus Jakarta Sans</em> e <em>DM Mono</em> caricati da Google Fonts (licenza SIL Open Font License).</p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin: 0;">Progetto didattico <strong>Dispensa Consapevole</strong>.</p>
+    </div>
+  </footer>
+</body>
+</html>
