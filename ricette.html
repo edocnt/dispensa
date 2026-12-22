@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -27,7 +27,7 @@
 
   <main id="contenuto" class="container">
     <h1>Cosa puoi cucinare oggi</h1>
-    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti solo le ricette pertinenti e il tempo stimato.</p>
+    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti sempre le ricette correlate e il tempo stimato.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
@@ -58,6 +58,11 @@
       <div id="griglia-quasi" class="grid-3"></div>
     </section>
 
+    <section id="sezione-idee" hidden aria-labelledby="titolo-idee" style="margin-bottom: 1.75rem;">
+      <h2 id="titolo-idee" class="section-heading is-idea">Idee con i tuoi ingredienti</h2>
+      <div id="griglia-idee" class="grid-3"></div>
+    </section>
+
     <details id="details-altre" class="disclosure">
       <summary>
         <span>Esplora tutto il ricettario</span>
@@ -74,7 +79,7 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=8"></script>
-  <script src="ricette.js?v=8"></script>
+  <script src="app.js?v=9"></script>
+  <script src="ricette.js?v=9"></script>
 </body>
 </html>

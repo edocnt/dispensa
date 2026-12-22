@@ -6,6 +6,8 @@ const sezionePronteEl = document.getElementById("sezione-pronte");
 const grigliaPronteEl = document.getElementById("griglia-pronte");
 const sezioneQuasiEl = document.getElementById("sezione-quasi");
 const grigliaQuasiEl = document.getElementById("griglia-quasi");
+const sezioneIdeeEl = document.getElementById("sezione-idee");
+const grigliaIdeeEl = document.getElementById("griglia-idee");
 const grigliaTutteEl = document.getElementById("griglia-tutte");
 
 const ICONA_FOGLIA = `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
@@ -138,14 +140,17 @@ function renderCardRicetta(r, stato) {
   } else if (stato === "quasi") {
     badge = `<span class="badge badge-amber">Manca 1 ingrediente</span>`;
     classeExtra = "card-almost";
+  } else if (stato === "idea") {
+    badge = `<span class="badge badge-slate">Usa i tuoi ingredienti</span>`;
+    classeExtra = "card-idea";
   }
 
-  const haiHtml = (stato === "pronta" || stato === "quasi") && r.presentiNomi.length > 0
+  const haiHtml = (stato === "pronta" || stato === "quasi" || stato === "idea") && r.presentiNomi.length > 0
     ? `<p style="margin:0.45rem 0 0; font-size:0.8rem; color:var(--veg);"><strong>Hai già:</strong> ${window.escapeHtml(r.presentiNomi.join(", "))}</p>`
     : "";
 
-  const mancaHtml = stato === "quasi" && r.mancantiNomi.length > 0
-    ? `<p style="margin:0.15rem 0 0; font-size:0.8rem; color:var(--amber);"><strong>Ti manca:</strong> ${window.escapeHtml(r.mancantiNomi[0])}</p>`
+  const mancaHtml = (stato === "quasi" || stato === "idea") && r.mancantiNomi.length > 0
+    ? `<p style="margin:0.15rem 0 0; font-size:0.8rem; color:var(--amber);"><strong>Ti manca:</strong> ${window.escapeHtml(r.mancantiNomi.join(", "))}</p>`
     : "";
 
   return `
@@ -184,28 +189,31 @@ function renderPagina() {
       const mancantiNomi = richiestiNomi.filter(nomeIng => !carrello.some(item => matchaIngrediente(nomeIng, item)));
       return { ...r, richiestiNomi, presentiNomi, mancantiNomi };
     })
-    .sort((a, b) => a.tempo_min - b.tempo_min);
+    .sort((a, b) => b.presentiNomi.length - a.presentiNomi.length || a.mancantiNomi.length - b.mancantiNomi.length || a.tempo_min - b.tempo_min);
 
   const pronte = carrello.length > 0 ? valutate.filter(r => r.presentiNomi.length > 0 && r.mancantiNomi.length === 0) : [];
   const quasi = carrello.length > 0 ? valutate.filter(r => r.presentiNomi.length > 0 && r.mancantiNomi.length === 1) : [];
+  const idee = carrello.length > 0 ? valutate.filter(r => r.presentiNomi.length > 0 && r.mancantiNomi.length >= 2) : [];
 
   sezionePronteEl.hidden = pronte.length === 0;
   sezioneQuasiEl.hidden = quasi.length === 0;
+  sezioneIdeeEl.hidden = idee.length === 0;
 
   if (carrello.length === 0) {
     boxVuotoEl.hidden = false;
     boxVuotoEl.className = "status-box";
     boxVuotoEl.innerHTML = `Aggiungi almeno un alimento in <a href="pianificatore.html" style="color:var(--forest); font-weight:700;">Spesa</a> per sbloccare le ricette consigliate.`;
-  } else if (pronte.length === 0 && quasi.length === 0) {
+  } else if (pronte.length === 0 && quasi.length === 0 && idee.length === 0) {
     boxVuotoEl.hidden = false;
     boxVuotoEl.className = "status-box status-warn";
-    boxVuotoEl.textContent = "Nessuna ricetta pronta o quasi pronta con gli ingredienti attuali. Prova ad aggiungere un ingrediente fresco o apre il ricettario qui sotto.";
+    boxVuotoEl.textContent = "Nessuna ricetta collegata ai prodotti attuali. Prova ad aprire il ricettario qui sotto o ad aggiungere un ingrediente fresco.";
   } else {
     boxVuotoEl.hidden = true;
   }
 
   grigliaPronteEl.innerHTML = pronte.map(r => renderCardRicetta(r, "pronta")).join("");
   grigliaQuasiEl.innerHTML = quasi.map(r => renderCardRicetta(r, "quasi")).join("");
+  grigliaIdeeEl.innerHTML = idee.map(r => renderCardRicetta(r, "idea")).join("");
   grigliaTutteEl.innerHTML = valutate.map(r => renderCardRicetta(r, "base")).join("");
 }
 
