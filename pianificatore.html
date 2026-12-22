@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -27,7 +27,7 @@
 
   <main id="contenuto" class="container">
     <h1>Cosa hai già in casa?</h1>
-    <p class="lead">Inserisci gli ingredienti freschi o confezionati che hai in dispensa e vuoi finire: li useremo per trovare le ricette più adatte e calcolare il valore di ciò che manca.</p>
+    <p class="lead">Inserisci gli ingredienti freschi o confezionati che vuoi finire: li incroceremo nella pagina Ricette per mostrarti cosa cucinare e quanto costa completare ogni piatto.</p>
 
     <div class="color-legend" aria-label="Legenda colori">
       <span class="legend-item"><span class="legend-dot" style="background:var(--forest);"></span> Freschi e sfusi</span>
@@ -108,18 +108,13 @@
       </section>
 
       <aside class="cart-sidebar" aria-labelledby="titolo-carrello">
-        <div class="cart-card" id="cart-details" data-collapsed="true">
+        <div class="cart-card">
           <div class="cart-header">
             <h2 id="titolo-carrello">
               <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
               In dispensa
             </h2>
-            <div style="display:flex; gap:0.4rem; align-items:center;">
-              <button type="button" id="cart-toggle-btn" class="btn btn-outline-light btn-small cart-toggle-btn" aria-expanded="false">
-                Dettagli ▾
-              </button>
-              <a href="ricette.html" class="btn btn-light btn-small">Ricette →</a>
-            </div>
+            <a href="ricette.html" class="btn btn-light btn-small">Vedi ricette →</a>
           </div>
 
           <div class="cart-summary-top">
@@ -133,17 +128,9 @@
               </div>
             </div>
 
-            <div class="kpi-row">
-              <div class="kpi-item">
-                <span class="kpi-label">Valore freschi</span>
-                <span id="kpi-costo" class="kpi-value">0,00 €</span>
-                <span id="kpi-costo-sub" class="kpi-sub">0,00 € a persona</span>
-              </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Prodotti</span>
-                <span id="kpi-prodotti" class="kpi-value">0</span>
-                <span id="kpi-prodotti-sub" class="kpi-sub">freschi + confezionati</span>
-              </div>
+            <div class="dispensa-stats-row">
+              <span id="kpi-prodotti" class="dispensa-count-main">0 prodotti</span>
+              <span id="kpi-prodotti-sub" class="dispensa-count-sub">dispensa vuota</span>
             </div>
 
             <div class="traffic-box" id="traffic-light" data-level="none" role="status" aria-live="polite">
@@ -160,51 +147,45 @@
           </div>
 
           <div class="cart-body">
-            <label for="budget-max" style="display:block; font-size:0.78rem; font-weight:700; color:var(--ink-muted); margin-bottom:0.2rem;">Valore massimo freschi (€)</label>
-            <input type="number" id="budget-max" value="25" min="1" max="1000" step="1" style="margin-bottom:0.55rem; height:36px;">
-
-            <div id="stato-budget" class="status-box status-ok" style="display:none; margin-bottom:0.55rem;"></div>
+            <div class="cart-list-header">
+              <span>Ingredienti aggiunti</span>
+            </div>
 
             <ul id="lista-carrello" class="cart-list">
               <li style="color:var(--ink-muted); font-size:0.86rem;">La dispensa è vuota. Aggiungi gli ingredienti che hai già in casa.</li>
             </ul>
 
-            <div class="chart-wrapper">
-              <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti totali in dispensa" role="img"></canvas>
-            </div>
-            <div class="macro-grid" aria-label="Dettaglio grammi e percentuali dei macro-nutrienti">
-              <div class="macro-box macro-box-prot">
-                <span class="macro-label">Proteine</span>
-                <span id="macro-prot-g" class="macro-val">0 g</span>
-                <span id="macro-prot-pct" class="macro-pct">0%</span>
+            <details class="macro-disclosure">
+              <summary>
+                <span>Valori nutrizionali (macro)</span>
+                <span class="badge">Mostra / Nascondi</span>
+              </summary>
+              <div class="chart-wrapper">
+                <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti totali in dispensa" role="img"></canvas>
               </div>
-              <div class="macro-box macro-box-carb">
-                <span class="macro-label">Carboidrati</span>
-                <span id="macro-carb-g" class="macro-val">0 g</span>
-                <span id="macro-carb-pct" class="macro-pct">0%</span>
+              <div class="macro-grid" aria-label="Dettaglio grammi e percentuali dei macro-nutrienti">
+                <div class="macro-box macro-box-prot">
+                  <span class="macro-label">Proteine</span>
+                  <span id="macro-prot-g" class="macro-val">0 g</span>
+                  <span id="macro-prot-pct" class="macro-pct">0%</span>
+                </div>
+                <div class="macro-box macro-box-carb">
+                  <span class="macro-label">Carboidrati</span>
+                  <span id="macro-carb-g" class="macro-val">0 g</span>
+                  <span id="macro-carb-pct" class="macro-pct">0%</span>
+                </div>
+                <div class="macro-box macro-box-fat">
+                  <span class="macro-label">Grassi</span>
+                  <span id="macro-fat-g" class="macro-val">0 g</span>
+                  <span id="macro-fat-pct" class="macro-pct">0%</span>
+                </div>
               </div>
-              <div class="macro-box macro-box-fat">
-                <span class="macro-label">Grassi</span>
-                <span id="macro-fat-g" class="macro-val">0 g</span>
-                <span id="macro-fat-pct" class="macro-pct">0%</span>
-              </div>
-            </div>
+            </details>
 
-            <div class="cart-footer-actions">
-              <button type="button" id="btn-copia-lista" class="btn btn-primary btn-small">
-                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                Copia nelle note
-              </button>
-              <button type="button" id="btn-export-csv" class="btn btn-secondary btn-small">
-                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                Esporta tabella
-              </button>
-              <button type="button" id="btn-svuota" class="btn btn-danger btn-small">
-                <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-                Svuota dispensa
-              </button>
-            </div>
-            <p id="stato-copia" style="margin:0.45rem 0 0; font-size:0.76rem; color:var(--veg); font-weight:700; display:none;" role="status" aria-live="polite"></p>
+            <button type="button" id="btn-svuota" class="btn btn-danger btn-small btn-full">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+              Svuota dispensa
+            </button>
           </div>
         </div>
       </aside>
@@ -213,14 +194,13 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p style="margin:0;"><strong>Dispensa</strong> · Grafici: Chart.js · Esportazione CSV: Papa Parse · Stima auto: ~0,20 kg CO₂/km (auto a benzina media) · Dati confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL).</p>
+      <p style="margin:0;"><strong>Dispensa</strong> · Grafici: Chart.js · Stima auto: ~0,20 kg CO₂/km (auto a benzina media) · Dati confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL).</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5"></script>
-  <script src="app.js?v=11"></script>
-  <script src="pianificatore.js?v=11"></script>
+  <script src="app.js?v=12"></script>
+  <script src="pianificatore.js?v=12"></script>
 </body>
 </html>

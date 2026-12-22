@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -27,11 +27,13 @@
 
   <main id="contenuto" class="container">
     <h1>Cosa puoi cucinare oggi</h1>
-    <p class="lead">Incrociamo gli ingredienti freschi e confezionati che hai già in dispensa per mostrarti le ricette abbinabili e il costo stimato dei soli ingredienti mancanti.</p>
+    <p class="lead">Incrociamo gli ingredienti freschi e confezionati che hai già in dispensa per mostrarti le ricette abbinabili, il costo dei soli mancanti e la lista pronta da copiare o esportare.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
     </div>
+
+    <div id="stato-azione-ricetta" class="status-box status-ok" role="status" aria-live="polite" style="display:none;"></div>
 
     <div class="card" style="margin-bottom: 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
       <p id="testo-riepilogo" style="margin:0; font-size:0.93rem;"></p>
@@ -74,12 +76,13 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione e i prezzi a porzione sono indicativi.</p>
+      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · Esportazione CSV: Papa Parse · I tempi di preparazione e i prezzi a porzione sono indicativi.</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=11"></script>
-  <script src="ricette.js?v=11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5"></script>
+  <script src="app.js?v=12"></script>
+  <script src="ricette.js?v=12"></script>
 </body>
 </html>

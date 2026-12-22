@@ -17,14 +17,10 @@ const presetBtns = document.querySelectorAll(".preset-btn");
 const statoApiEl = document.getElementById("stato-api");
 const risultatiApiEl = document.getElementById("risultati-api");
 
-const cartDetailsEl = document.getElementById("cart-details");
-const cartToggleBtn = document.getElementById("cart-toggle-btn");
 const numPersoneEl = document.getElementById("num-persone");
 const btnPersoneMeno = document.getElementById("btn-persone-meno");
 const btnPersonePiu = document.getElementById("btn-persone-piu");
 
-const kpiCostoEl = document.getElementById("kpi-costo");
-const kpiCostoSubEl = document.getElementById("kpi-costo-sub");
 const kpiProdottiEl = document.getElementById("kpi-prodotti");
 const kpiProdottiSubEl = document.getElementById("kpi-prodotti-sub");
 const trafficBoxEl = document.getElementById("traffic-light");
@@ -32,8 +28,6 @@ const tlTitleEl = document.getElementById("tl-title");
 const tlSubEl = document.getElementById("tl-sub");
 
 const listaCarrelloEl = document.getElementById("lista-carrello");
-const budgetMaxEl = document.getElementById("budget-max");
-const statoBudgetEl = document.getElementById("stato-budget");
 const macroProtGEl = document.getElementById("macro-prot-g");
 const macroProtPctEl = document.getElementById("macro-prot-pct");
 const macroCarbGEl = document.getElementById("macro-carb-g");
@@ -41,10 +35,7 @@ const macroCarbPctEl = document.getElementById("macro-carb-pct");
 const macroFatGEl = document.getElementById("macro-fat-g");
 const macroFatPctEl = document.getElementById("macro-fat-pct");
 
-const btnCopiaLista = document.getElementById("btn-copia-lista");
-const btnExportCsv = document.getElementById("btn-export-csv");
 const btnSvuota = document.getElementById("btn-svuota");
-const statoCopiaEl = document.getElementById("stato-copia");
 
 const ICONA_FOGLIA = `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
 
@@ -73,27 +64,6 @@ function eVegetariano(alimento) {
   if (PAROLE_NON_VEG.some(p => nome.includes(p))) return false;
   return true;
 }
-
-function emojiPerProdotto(item) {
-  const c = (item.marca || "").toLowerCase();
-  if (item.tipo === "confezionato") return "📦";
-  if (c.includes("verdur")) return "🥦";
-  if (c.includes("frutt")) return "🍎";
-  if (c.includes("macell")) return (item.nome || "").toLowerCase().includes("uov") ? "🥚" : "🥩";
-  if (c.includes("pesch")) return "🐟";
-  if (c.includes("panett")) return "🥖";
-  if (c.includes("banco")) return "🧀";
-  if (c.includes("legum")) return "🥜";
-  return "🛒";
-}
-
-// === ACCORDION DISPENSA MOBILE ===
-cartToggleBtn.addEventListener("click", () => {
-  const chiuso = cartDetailsEl.getAttribute("data-collapsed") === "true";
-  cartDetailsEl.setAttribute("data-collapsed", String(!chiuso));
-  cartToggleBtn.setAttribute("aria-expanded", String(chiuso));
-  cartToggleBtn.textContent = chiuso ? "Chiudi ▴" : "Dettagli ▾";
-});
 
 // === TABS ===
 function attivaTab(quale) {
@@ -504,7 +474,7 @@ async function eseguiRicercaApi(rawQuery) {
   }
 }
 
-// === DISPENSA (ELENCO PRODOTTI CHE HAI GIÀ IN CASA) ===
+// === DISPENSA ===
 listaCarrelloEl.addEventListener("click", e => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
@@ -539,22 +509,20 @@ numPersoneEl.addEventListener("change", () => aggiornaPersone(numPersoneEl.value
 function renderCarrello() {
   const nFreschi = carrello.filter(i => i.tipo === "fresco").length;
   const nConf = carrello.filter(i => i.tipo === "confezionato").length;
-  kpiProdottiEl.textContent = String(carrello.length);
+  kpiProdottiEl.textContent = `${carrello.length} ${carrello.length === 1 ? "prodotto" : "prodotti"}`;
   kpiProdottiSubEl.textContent = carrello.length === 0 ? "dispensa vuota" : `${nFreschi} freschi · ${nConf} conf.`;
+
+  if (btnSvuota) btnSvuota.disabled = carrello.length === 0;
 
   if (carrello.length === 0) {
     listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.86rem;">La dispensa è vuota. Aggiungi gli ingredienti che hai già in casa.</li>`;
-    kpiCostoEl.textContent = "0,00 €";
-    kpiCostoSubEl.textContent = "0,00 € a persona";
     trafficBoxEl.setAttribute("data-level", "none");
     tlTitleEl.textContent = "Impatto freschi";
     tlSubEl.textContent = "Equivalente a km in auto a benzina";
-    statoBudgetEl.style.display = "none";
     aggiornaGrafico(0, 0, 0);
     return;
   }
 
-  let totCosto = 0;
   let totCo2 = 0;
   let hasCo2 = false;
   let totProt = 0, totCarb = 0, totGrassi = 0;
@@ -562,8 +530,6 @@ function renderCarrello() {
   listaCarrelloEl.innerHTML = carrello.map(item => {
     const kg = item.grammi / 1000;
     const p100 = item.grammi / 100;
-    const subCosto = item.prezzoKg !== null && item.prezzoKg !== undefined ? kg * Number(item.prezzoKg) : null;
-    if (subCosto !== null) totCosto += subCosto;
     if (item.co2Kg !== null && item.co2Kg !== undefined) {
       totCo2 += kg * Number(item.co2Kg);
       hasCo2 = true;
@@ -575,12 +541,12 @@ function renderCarrello() {
 
     const chiaveEsc = window.escapeHtml(item.chiave);
     const nomeEsc = window.escapeHtml(item.nome);
-    const metaSub = subCosto !== null ? formattaEuro(subCosto) : "confezionato";
+    const tipoLabel = item.tipo === "confezionato" ? "confezionato" : window.escapeHtml(item.marca || "fresco");
     return `
       <li class="cart-item ${item.tipo === "confezionato" ? "is-packaged" : ""}">
         <div class="cart-item-info">
           <span class="cart-item-name" title="${nomeEsc}">${nomeEsc}</span>
-          <span class="cart-item-meta">${formattaPeso(item.grammi, item.unitaBase)} · ${metaSub}</span>
+          <span class="cart-item-meta">${formattaPeso(item.grammi, item.unitaBase)} · ${tipoLabel}</span>
         </div>
         <div class="cart-item-actions">
           <button type="button" class="btn btn-secondary btn-icon" data-action="dec" data-chiave="${chiaveEsc}" aria-label="Riduci quantità di ${nomeEsc}">−</button>
@@ -590,9 +556,6 @@ function renderCarrello() {
       </li>
     `;
   }).join("");
-
-  kpiCostoEl.textContent = formattaEuro(totCosto);
-  kpiCostoSubEl.textContent = `${formattaEuro(totCosto / numPersone)} a persona`;
 
   if (!hasCo2) {
     trafficBoxEl.setAttribute("data-level", "none");
@@ -616,20 +579,6 @@ function renderCarrello() {
       trafficBoxEl.setAttribute("data-level", "red");
       tlTitleEl.textContent = `Alto · ≈ ${kmLabel} km/p`;
       tlSubEl.textContent = `Come ${kmLabel} km in auto a benzina (${co2Label} kg CO₂/p)`;
-    }
-  }
-
-  const budgetMax = Number(budgetMaxEl.value) || 0;
-  if (nFreschi === 0) {
-    statoBudgetEl.style.display = "none";
-  } else {
-    statoBudgetEl.style.display = "block";
-    if (totCosto <= budgetMax) {
-      statoBudgetEl.className = "status-box status-ok";
-      statoBudgetEl.textContent = `Sotto la soglia: margine di ${formattaEuro(budgetMax - totCosto)}.`;
-    } else {
-      statoBudgetEl.className = "status-box status-error";
-      statoBudgetEl.textContent = `Valore stimato oltre la soglia di ${formattaEuro(totCosto - budgetMax)}.`;
     }
   }
 
@@ -675,49 +624,10 @@ function aggiornaGrafico(prot, carb, grassi) {
   });
 }
 
-// === COPIA LISTA FORMATTATA (NOTE / WHATSAPP) ===
-if (btnCopiaLista) {
-  btnCopiaLista.addEventListener("click", async () => {
-    if (carrello.length === 0) return;
-    let totCosto = 0;
-    const righe = carrello.map(item => {
-      const emoji = emojiPerProdotto(item);
-      const peso = formattaPeso(item.grammi, item.unitaBase);
-      const costo = item.prezzoKg !== null && item.prezzoKg !== undefined
-        ? ` (~${formattaEuro((item.grammi / 1000) * Number(item.prezzoKg))})`
-        : "";
-      if (item.prezzoKg !== null && item.prezzoKg !== undefined) {
-        totCosto += (item.grammi / 1000) * Number(item.prezzoKg);
-      }
-      return `${emoji} **${item.nome}** — ${peso}${costo}`;
-    });
-
-    const testo = [
-      `🏠 IN DISPENSA (per ${numPersone} ${numPersone === 1 ? "porzione" : "porzioni"})`,
-      "",
-      ...righe,
-      "",
-      `💰 Valore stimato freschi: ${formattaEuro(totCosto)}`
-    ].join("\n");
-
-    try {
-      await navigator.clipboard.writeText(testo);
-      if (statoCopiaEl) {
-        statoCopiaEl.textContent = "Elenco copiato negli appunti! Incollalo in Note o WhatsApp.";
-        statoCopiaEl.style.display = "block";
-        setTimeout(() => { statoCopiaEl.style.display = "none"; }, 3000);
-      }
-    } catch {
-      prompt("Copia l'elenco da qui:", testo);
-    }
-  });
-}
-
 // === EVENTI ===
 filtroRicercaEl.addEventListener("input", renderFreschi);
 filtroCategoriaEl.addEventListener("change", renderFreschi);
 filtroVegEl.addEventListener("change", renderFreschi);
-budgetMaxEl.addEventListener("input", renderCarrello);
 
 formApiEl.addEventListener("submit", e => {
   e.preventDefault();
@@ -735,25 +645,6 @@ btnSvuota.addEventListener("click", () => {
   carrello = [];
   window.salvaCarrello(carrello);
   renderCarrello();
-});
-
-btnExportCsv.addEventListener("click", () => {
-  if (carrello.length === 0) return;
-  const righe = carrello.map(item => ({
-    Prodotto: item.nome,
-    Tipo: item.tipo,
-    Marca_o_Reparto: item.marca,
-    Quantita: formattaPeso(item.grammi, item.unitaBase),
-    Valore_Stimato_Euro: item.prezzoKg !== null ? ((item.grammi / 1000) * item.prezzoKg).toFixed(2) : "N.D."
-  }));
-  const csv = Papa.unparse(righe);
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "mia-dispensa.csv";
-  a.click();
-  URL.revokeObjectURL(url);
 });
 
 caricaAlimenti();
