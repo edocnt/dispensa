@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -31,8 +31,8 @@
       <h1>Metti insieme la spesa e scopri subito cosa puoi cucinare.</h1>
       <p class="lead">
         Dispensa unisce gli alimenti freschi del banco e i prodotti confezionati del supermercato
-        in un unico carrello. Controlla spesa e impatto ambientale per persona e trova subito idee
-        reali per pranzo o cena.
+        in un unico carrello. Controlla spesa, nutrienti in grammi e percentuale, impatto equivalente
+        in auto e scegli tra 200 ricette (100 vegetariane e 100 tradizionali).
       </p>
       <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-top:1.35rem;">
         <a href="pianificatore.html" class="btn btn-light">Componi la spesa →</a>
@@ -46,17 +46,17 @@
         <article class="card card-fresh">
           <span class="step-num step-forest">1</span>
           <h3>Scegli freschi e sfusi</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Oltre 80 alimenti tra verdura, frutta, carne, pesce e banco formaggi, con filtro per reparto e opzione vegetariana.</p>
+          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Oltre 80 alimenti tra verdura, frutta, pasta, riso, carne, pesce e banco formaggi, con filtro per reparto e opzione vegetariana.</p>
         </article>
         <article class="card card-packaged">
           <span class="step-num step-slate">2</span>
           <h3>Aggiungi i confezionati</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Cerca prodotti di marca per nome o codice a barre, controlla Nutri-Score e aggiungili nello stesso carrello.</p>
+          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Cerca prodotti di marca per nome o codice a barre, guarda Nutri-Score e metti tutto nello stesso carrello pronto da copiare su Note.</p>
         </article>
         <article class="card card-almost">
           <span class="step-num step-amber">3</span>
           <h3>Scopri cosa cucinare</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Incrociamo freschi e confezionati del carrello per dirti solo le ricette pronte (o quasi) e quanto tempo serve circa.</p>
+          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Incrociamo gli ingredienti del carrello con 200 ricette per mostrarti solo quelle pronte subito o a cui manca un ingrediente.</p>
         </article>
       </div>
     </section>
@@ -67,15 +67,13 @@
         <div>
           <h3>Prezzi e semaforo ambientale</h3>
           <p style="margin:0; font-size:0.92rem; color:var(--ink-muted);">
-            Per i freschi mostriamo prezzi medi indicativi e un <strong>semaforo di impatto per persona</strong>
-            basato sulla stima indicativa di 1 kg CO₂ ≈ 5 km in auto a benzina (~0,20 kg CO₂/km).
-            Se prepari una spesa grande per 8 persone, il semaforo scala di conseguenza.
+            I km mostrati nel carrello indicano <strong>l'inquinamento equivalente prodotto percorrendo quei km con un'auto media a benzina</strong> (stima indicativa: ~0,20 kg CO₂/km, quindi 1 kg CO₂ ≈ 5 km). Il semaforo divide il totale per il numero di persone/pasti.
           </p>
         </div>
         <div>
           <h3>Origine dei dati</h3>
           <p style="margin:0; font-size:0.92rem; color:var(--ink-muted);">
-            I dati sui prodotti confezionati provengono da <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (licenza ODbL), con valori nutrizionali sempre riferiti a <strong>100 g</strong> o <strong>100 ml</strong>. La tua lista resta salvata solo sul tuo dispositivo.
+            I dati sui prodotti confezionati provengono da <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (licenza ODbL), con valori nutrizionali sempre riferiti a <strong>100 g</strong> o <strong>100 ml</strong>. La tua lista resta salvata sul tuo dispositivo.
           </p>
         </div>
       </div>
@@ -89,6 +87,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
