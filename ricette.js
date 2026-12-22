@@ -19,9 +19,9 @@ let mappaAlimenti = new Map();
 
 const SINONIMI = {
   riso: ["riso", "carnaroli", "arborio", "basmati", "risotto"],
-  pasta: ["pasta", "spaghett", "penne", "rigaton", "fusill", "maccheron", "tagliatell", "farfall", "linguin", "bucatin"],
+  pasta: ["pasta", "spaghett", "penne", "rigaton", "fusill", "maccheron", "tagliatell", "farfall", "linguin", "bucatin", "tortellin", "gnocch"],
   macinato: ["macinat", "bovin", "manzo", "suino", "ragù", "ragu"],
-  pomodoro: ["pomodor", "passata", "datterin", "ramat", "pelat", "polpa"],
+  pomodoro: ["pomodor", "passata", "datterin", "ramat", "pelat", "polpa di pomodor"],
   ceci: ["ceci", "cecio"],
   lenticchie: ["lenticchi"],
   fagioli: ["fagiol", "borlott", "cannellin"],
@@ -48,6 +48,7 @@ const SINONIMI = {
   pollo: ["pollo"],
   tacchino: ["tacchin"],
   salmone: ["salmon"],
+  tonno: ["tonno"],
   cozze: ["cozz"],
   alici: ["alici", "acciugh"],
   sarde: ["sarde"],
@@ -61,6 +62,8 @@ const SINONIMI = {
   ricotta: ["ricott"],
   mozzarella: ["mozzarell"],
   stracchino: ["stracchin", "crescenz"],
+  latte: ["latte"],
+  yogurt: ["yogurt"],
   prosciutto_crudo: ["prosciutto crudo"],
   prosciutto_cotto: ["prosciutto cotto"],
   bresaola: ["bresaol"],
@@ -93,7 +96,7 @@ const SINONIMI = {
 };
 
 const PAROLE_RICETTA_NON_VEG = [
-  "macinato", "ragù", "polpette", "salsiccia", "salmone", "cozze", "gamberi",
+  "macinato", "ragù", "polpette", "salsiccia", "salmone", "tonno", "cozze", "gamberi",
   "calamari", "orata", "merluzzo", "branzino", "alici", "sarde", "pollo",
   "tacchino", "manzo", "vitello", "lonza", "spezzatino", "prosciutto", "bresaola", "hamburger"
 ];
@@ -108,7 +111,13 @@ function ricettaEVeg(r) {
 function trovaGruppi(testo) {
   const t = (testo || "").toLowerCase();
   const trovati = new Set();
+
+  // Esclusioni esplicite per evitare falsi positivi come "Patate comuni a pasta gialla" -> gruppo "pasta"
+  const ePatataPastaColorata = t.includes("patat") && /pasta\s+(gialla|bianca|rossa|soda)/i.test(t);
+
   for (const [gruppo, parole] of Object.entries(SINONIMI)) {
+    if (gruppo === "pasta" && ePatataPastaColorata) continue;
+
     const match = parole.some(p => {
       const re = new RegExp(`(^|[^a-zàèéìòù])${p}`, "i");
       return re.test(t);
