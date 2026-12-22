@@ -1,127 +1,167 @@
-const statoEl = document.getElementById("stato-pianificatore");
-const grigliaEl = document.getElementById("griglia-alimenti");
+// === RIFERIMENTI DOM ===
+const tabFreschi = document.getElementById("tab-freschi");
+const tabConfezionati = document.getElementById("tab-confezionati");
+const panelFreschi = document.getElementById("panel-freschi");
+const panelConfezionati = document.getElementById("panel-confezionati");
+
+const statoFreschiEl = document.getElementById("stato-freschi");
+const grigliaAlimentiEl = document.getElementById("griglia-alimenti");
 const filtroRicercaEl = document.getElementById("filtro-ricerca");
 const filtroCategoriaEl = document.getElementById("filtro-categoria");
+
+const formApiEl = document.getElementById("form-ricerca-prodotto");
+const inputApiEl = document.getElementById("input-api-ricerca");
+const btnApiCerca = document.getElementById("btn-api-cerca");
+const presetBtns = document.querySelectorAll(".preset-btn");
+const statoApiEl = document.getElementById("stato-api");
+const risultatiApiEl = document.getElementById("risultati-api");
+
 const listaCarrelloEl = document.getElementById("lista-carrello");
 const budgetMaxEl = document.getElementById("budget-max");
 const kpiCostoEl = document.getElementById("kpi-costo");
 const kpiCo2El = document.getElementById("kpi-co2");
 const statoBudgetEl = document.getElementById("stato-budget");
-const listaRicetteEl = document.getElementById("lista-ricette");
 const btnExportCsv = document.getElementById("btn-export-csv");
 const btnSvuota = document.getElementById("btn-svuota");
 
 let alimenti = [];
-let ricette = [];
-let relRicette = [];
-// Il carrello salva le quantità in grammi (es. { "1": 250 })
-let carrello = JSON.parse(localStorage.getItem("dispensa_carrello") || "{}");
+let carrello = window.leggiCarrello();
 let graficoMacro = null;
+let ricercaInCorso = false;
+let cooldownTimer = null;
 
-function mostraStato(testo, tipo = "info") {
-  statoEl.textContent = testo;
-  statoEl.className = "status-box";
-  if (tipo === "errore") statoEl.classList.add("status-error");
-  if (tipo === "ok") statoEl.classList.add("status-ok");
-  statoEl.style.display = "block";
+// === TABS ===
+function attivaTab(quale) {
+  const isFreschi = quale === "freschi";
+  tabFreschi.setAttribute("aria-selected", String(isFreschi));
+  tabConfezionati.setAttribute("aria-selected", String(!isFreschi));
+  panelFreschi.hidden = !isFreschi;
+  panelConfezionati.hidden = isFreschi;
+}
+tabFreschi.addEventListener("click", () => attivaTab("freschi"));
+tabConfezionati.addEventListener("click", () => attivaTab("confezionati"));
+
+// === UTILITY ===
+function mostraStato(el, testo, tipo = "info") {
+  el.textContent = testo;
+  el.className = "status-box";
+  if (tipo === "errore") el.classList.add("status-error");
+  if (tipo === "ok") el.classList.add("status-ok");
+  el.style.display = "block";
 }
 
-function formattaEuro(valore) {
-  return valore.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+function formattaEuro(val) {
+  return val.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 }
 
-function formattaPeso(grammi, unitaBase) {
+function formattaPeso(grammi, unitaBase = "kg") {
   const suffisso = unitaBase === "l" ? "ml" : "g";
   if (grammi >= 1000) {
-    const kg = (grammi / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 });
-    return `${kg} ${unitaBase}`;
+    return `${(grammi / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 })} ${unitaBase}`;
   }
   return `${Math.round(grammi)} ${suffisso}`;
 }
 
-async function caricaDati() {
+function eCodiceABarre(testo) {
+  return /^\d{8,14}$/.test(testo.replace(/\s+/g, ""));
+}
+
+function rilevaUnitaBase(prodotto) {
+  const q = (prodotto.quantity || "").toLowerCase();
+  const cats = (prodotto.categories || "").toLowerCase();
+  if (/\b(ml|cl|l|litri|litro)\b/.test(q) || cats.includes("bevand") || cats.includes("latte") || cats.includes("succo") || cats.includes("olio")) {
+    return "l";
+  }
+  return "kg";
+}
+
+function estraiInizialiBrand(marca) {
+  if (!marca || marca === "Marca N.D.") return "?";
+  const prima = marca.split(",")[0].trim();
+  const parole = prima.split(/\s+/).filter(Boolean);
+  return parole.length >= 2 ? (parole[0][0] + parole[1][0]).toUpperCase() : prima.slice(0, 2).toUpperCase();
+}
+
+function coloreDaTesto(testo) {
+  const palette = ["#1f5c43", "#d96b27", "#2b5b84", "#6b4c7a", "#8c3b2b", "#3a6b5c"];
+  let hash = 0;
+  for (let i = 0; i < testo.length; i++) hash = testo.charCodeAt(i) + ((hash << 5) - hash);
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function creaBadgeBrand(marca) {
+  const nomePulito = (marca || "Marca N.D.").split(",")[0].trim();
+  return `
+    <div class="brand-pill">
+      <span class="brand-monogram" style="background-color:${coloreDaTesto(nomePulito)};" aria-hidden="true">${estraiInizialiBrand(nomePulito)}</span>
+      <span class="brand-name">${nomePulito}</span>
+    </div>
+  `;
+}
+
+// === CARICAMENTO FRESCHI (SUPABASE) ===
+async function caricaAlimenti() {
   try {
-    const [resAlimenti, resRicette, resRel] = await Promise.all([
-      window.db.from("alimenti").select("*").order("nome"),
-      window.db.from("ricette").select("*").order("id"),
-      window.db.from("ricette_alimenti").select("*")
-    ]);
+    const { data, error } = await window.db.from("alimenti").select("*").order("nome");
+    if (error) throw error;
 
-    if (resAlimenti.error || resRicette.error || resRel.error) {
-      throw new Error("Errore di risposta da Supabase");
-    }
-
-    alimenti = resAlimenti.data || [];
-    ricette = resRicette.data || [];
-    relRicette = resRel.data || [];
-
+    alimenti = data || [];
     if (alimenti.length === 0) {
-      mostraStato("Nessun alimento presente nel database al momento.", "info");
+      mostraStato(statoFreschiEl, "Nessun alimento presente nel database al momento.", "info");
       return;
     }
 
-    statoEl.style.display = "none";
-    popolaSelectCategorie();
-    renderCatalogo();
-    aggiornaCarrello();
+    statoFreschiEl.style.display = "none";
+    const categorie = [...new Set(alimenti.map(a => a.categoria))].sort();
+    categorie.forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      filtroCategoriaEl.appendChild(opt);
+    });
+
+    renderFreschi();
   } catch (err) {
     console.error(err);
-    mostraStato("Impossibile caricare il catalogo alimenti. Verifica la connessione o riprova più tardi.", "errore");
+    mostraStato(statoFreschiEl, "Impossibile caricare il catalogo freschi. Riprova più tardi.", "errore");
   }
 }
 
-function popolaSelectCategorie() {
-  const categorie = [...new Set(alimenti.map(a => a.categoria))].sort();
-  categorie.forEach(cat => {
-    const opt = document.createElement("option");
-    opt.value = cat;
-    opt.textContent = cat;
-    filtroCategoriaEl.appendChild(opt);
-  });
-}
-
-function renderCatalogo() {
+function renderFreschi() {
   const query = filtroRicercaEl.value.trim().toLowerCase();
   const cat = filtroCategoriaEl.value;
-
-  const filtrati = alimenti.filter(a => {
-    const okCat = cat === "Tutte" || a.categoria === cat;
-    const okTesto = a.nome.toLowerCase().includes(query);
-    return okCat && okTesto;
-  });
+  const filtrati = alimenti.filter(a => (cat === "Tutte" || a.categoria === cat) && a.nome.toLowerCase().includes(query));
 
   if (filtrati.length === 0) {
-    grigliaEl.innerHTML = `<p style="color:var(--colore-testo-tenue);">Nessun alimento trovato con questi filtri.</p>`;
+    grigliaAlimentiEl.innerHTML = `<p style="color:var(--colore-testo-tenue);">Nessun alimento trovato con questi filtri.</p>`;
     return;
   }
 
-  grigliaEl.innerHTML = filtrati.map(a => {
+  grigliaAlimentiEl.innerHTML = filtrati.map(a => {
     const porzione = Number(a.porzione_g) || 100;
     const suffisso = a.unita === "l" ? "ml" : "g";
     return `
-      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
+      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.8rem;">
         <div>
           <span class="badge">${a.categoria}</span>
-          <h3 style="margin-top:0.5rem;">${a.nome}</h3>
-          <p style="margin:0; font-size:0.9rem; color:var(--colore-testo-tenue);">
+          <h3 style="margin-top:0.45rem;">${a.nome}</h3>
+          <p style="margin:0; font-size:0.88rem; color:var(--colore-testo-tenue);">
             <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${a.unita}</span> ·
             <span class="mono">${Number(a.co2_kg).toFixed(2)} kg CO₂</span>
           </p>
-          <p style="margin:0.35rem 0 0; font-size:0.82rem; color:var(--colore-testo-tenue);">
-            Stagione: ${a.stagione} · ${a.kcal_100g} kcal/100g
+          <p style="margin:0.25rem 0 0; font-size:0.8rem; color:var(--colore-testo-tenue);">
+            ${a.stagione} · ${a.kcal_100g} kcal/100${suffisso}
           </p>
         </div>
 
         <div class="add-controls">
           <div class="qty-row">
-            <label for="qty-${a.id}" class="sr-only">Quantità in ${suffisso} per ${a.nome}</label>
-            <input type="number" id="qty-${a.id}" class="qty-input mono" value="${porzione}" min="1" step="10" aria-label="Quantità in ${suffisso}">
+            <label for="fresco-qty-${a.id}" class="sr-only">Quantità in ${suffisso} per ${a.nome}</label>
+            <input type="number" id="fresco-qty-${a.id}" class="qty-input mono" value="${porzione}" min="1" step="10">
             <span class="qty-unit mono">${suffisso}</span>
-            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiManuale(${a.id})">
-              Aggiungi
-            </button>
+            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiFresco(${a.id}, false)">Aggiungi</button>
           </div>
-          <button type="button" class="btn btn-secondary btn-small" style="width:100%;" onclick="aggiungiGrammi(${a.id}, ${porzione})">
+          <button type="button" class="btn btn-secondary btn-small" style="width:100%;" onclick="aggiungiFresco(${a.id}, true)">
             + 1 porzione (${porzione} ${suffisso})
           </button>
         </div>
@@ -130,96 +170,268 @@ function renderCatalogo() {
   }).join("");
 }
 
-window.aggiungiManuale = function(id) {
-  const input = document.getElementById(`qty-${id}`);
-  if (!input) return;
-  const val = parseFloat(input.value);
-  if (isNaN(val) || val <= 0) {
-    input.focus();
+window.aggiungiFresco = function (id, usaPorzione) {
+  const a = alimenti.find(item => item.id === id);
+  if (!a) return;
+  let qty = Number(a.porzione_g) || 100;
+  if (!usaPorzione) {
+    const input = document.getElementById(`fresco-qty-${id}`);
+    qty = parseFloat(input?.value);
+    if (isNaN(qty) || qty <= 0) {
+      input?.focus();
+      return;
+    }
+  }
+
+  const chiave = `fresco_${a.id}`;
+  const esistente = carrello.find(i => i.chiave === chiave);
+  if (esistente) {
+    esistente.grammi += qty;
+  } else {
+    carrello.push({
+      chiave,
+      tipo: "fresco",
+      alimentoId: a.id,
+      nome: a.nome,
+      marca: a.categoria,
+      unitaBase: a.unita,
+      grammi: qty,
+      prezzoKg: Number(a.prezzo_medio),
+      co2Kg: Number(a.co2_kg),
+      proteine100: Number(a.proteine_100g) || 0,
+      carboidrati100: Number(a.carboidrati_100g) || 0,
+      grassi100: Number(a.grassi_100g) || 0
+    });
+  }
+
+  window.salvaCarrello(carrello);
+  renderCarrello();
+};
+
+// === RICERCA CONFEZIONATI (OPEN FOOD FACTS) ===
+function impostaStatoPulsantiApi(disabilitati, testo = "Cerca prodotto") {
+  btnApiCerca.disabled = disabilitati;
+  btnApiCerca.textContent = testo;
+  presetBtns.forEach(b => (b.disabled = disabilitati));
+}
+
+function avviaCooldown(secondi = 3) {
+  if (cooldownTimer) clearInterval(cooldownTimer);
+  let rimasti = secondi;
+  impostaStatoPulsantiApi(true, `Attendi ${rimasti}s…`);
+  cooldownTimer = setInterval(() => {
+    rimasti -= 1;
+    if (rimasti <= 0) {
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+      impostaStatoPulsantiApi(false, "Cerca prodotto");
+    } else {
+      impostaStatoPulsantiApi(true, `Attendi ${rimasti}s…`);
+    }
+  }, 1000);
+}
+
+let ultimiProdottiApi = [];
+
+function renderRisultatiApi(prodotti, queryLabel) {
+  ultimiProdottiApi = prodotti;
+  mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci i grammi e aggiungili al carrello.`, "ok");
+
+  risultatiApiEl.innerHTML = prodotti.map((p, idx) => {
+    const nome = p.product_name_it || p.product_name || "Prodotto senza nome";
+    const marca = p.brands || "Marca N.D.";
+    const unitaBase = rilevaUnitaBase(p);
+    const suffisso = unitaBase === "l" ? "ml" : "g";
+    const nutriscore = p.nutriscore_grade ? p.nutriscore_grade.toUpperCase() : "N.D.";
+    const kcal = p.nutriments?.["energy-kcal_100g"];
+    const img = p.image_front_small_url || "";
+
+    return `
+      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.8rem;">
+        <div>
+          ${creaBadgeBrand(marca)}
+          ${img ? `<img src="${img}" alt="Confezione di ${nome}" style="max-height:95px; margin:0.65rem auto; border-radius:8px; object-fit:contain;">` : ""}
+          <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.35rem;">
+            <span class="badge badge-green">Nutri-Score: ${nutriscore}</span>
+            <span class="badge">Per 100 ${suffisso}</span>
+          </div>
+          <h3 style="margin-top:0.45rem;">${nome}</h3>
+          <p style="margin:0; font-size:0.83rem; color:var(--colore-testo-tenue);">
+            ${kcal !== undefined ? `${Math.round(kcal)} kcal/100${suffisso}` : "Energia N.D."}
+            ${p.quantity ? ` · ${p.quantity}` : ""}
+          </p>
+        </div>
+
+        <div class="add-controls">
+          <div class="qty-row">
+            <label for="api-qty-${idx}" class="sr-only">Quantità in ${suffisso} per ${nome}</label>
+            <input type="number" id="api-qty-${idx}" class="qty-input mono" value="100" min="1" step="10">
+            <span class="qty-unit mono">${suffisso}</span>
+            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiConfezionato(${idx})">Aggiungi</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+window.aggiungiConfezionato = function (idx) {
+  const p = ultimiProdottiApi[idx];
+  if (!p) return;
+  const input = document.getElementById(`api-qty-${idx}`);
+  const qty = parseFloat(input?.value);
+  if (isNaN(qty) || qty <= 0) {
+    input?.focus();
     return;
   }
-  window.aggiungiGrammi(id, val);
+
+  const nome = p.product_name_it || p.product_name || "Prodotto confezionato";
+  const marca = (p.brands || "Confezionato").split(",")[0].trim();
+  const unitaBase = rilevaUnitaBase(p);
+  const nutr = p.nutriments || {};
+  const chiave = `off_${p.code}`;
+
+  const esistente = carrello.find(i => i.chiave === chiave);
+  if (esistente) {
+    esistente.grammi += qty;
+  } else {
+    carrello.push({
+      chiave,
+      tipo: "confezionato",
+      code: p.code,
+      nome,
+      marca,
+      unitaBase,
+      grammi: qty,
+      prezzoKg: null,
+      co2Kg: null,
+      proteine100: Number(nutr["proteins_100g"]) || 0,
+      carboidrati100: Number(nutr["carbohydrates_100g"]) || 0,
+      grassi100: Number(nutr["fat_100g"]) || 0
+    });
+  }
+
+  window.salvaCarrello(carrello);
+  renderCarrello();
 };
 
-window.aggiungiGrammi = function(id, grammi) {
-  const attuale = Number(carrello[id]) || 0;
-  // Gestisce eventuali vecchi valori piccoli in kg convertendoli al volo
-  carrello[id] = Math.round(attuale + grammi);
-  localStorage.setItem("dispensa_carrello", JSON.stringify(carrello));
-  aggiornaCarrello();
+async function eseguiRicercaApi(rawQuery) {
+  const query = rawQuery.trim();
+  if (!query || ricercaInCorso) return;
+
+  const isBarcode = eCodiceABarre(query);
+  const cacheKey = isBarcode ? `off_bc_${query}` : `off_q_${query.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+
+  risultatiApiEl.innerHTML = "";
+  if (cached) {
+    renderRisultatiApi(JSON.parse(cached), query);
+    return;
+  }
+
+  ricercaInCorso = true;
+  impostaStatoPulsantiApi(true, "Ricerca in corso…");
+  mostraStato(statoApiEl, `Ricerca di "${query}" su Open Food Facts…`, "info");
+
+  try {
+    const campi = "code,product_name,product_name_it,brands,quantity,categories,nutriscore_grade,image_front_small_url,nutriments";
+    const url = isBarcode
+      ? `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(query)}.json`
+      : `https://it.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=6&fields=${campi}`;
+
+    const res = await fetch(url);
+    if (res.status === 429) {
+      mostraStato(statoApiEl, "Troppe ricerche ravvicinate: attendi qualche secondo prima di riprovare.", "errore");
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const json = await res.json();
+    const trovati = isBarcode
+      ? (json.status === 1 && json.product ? [json.product] : [])
+      : (json.products || []).filter(p => p.code && (p.product_name_it || p.product_name));
+
+    if (trovati.length === 0) {
+      mostraStato(statoApiEl, `Nessun prodotto trovato per "${query}". Prova con un altro nome o codice.`, "info");
+      return;
+    }
+
+    sessionStorage.setItem(cacheKey, JSON.stringify(trovati));
+    renderRisultatiApi(trovati, query);
+  } catch (err) {
+    console.error(err);
+    mostraStato(statoApiEl, "Il servizio Open Food Facts non risponde al momento. Riprova più tardi.", "errore");
+  } finally {
+    ricercaInCorso = false;
+    avviaCooldown(3);
+  }
+}
+
+// === CARRELLO UNICO + GRAFICO ===
+window.rimuoviItem = function (chiave) {
+  carrello = carrello.filter(i => i.chiave !== chiave);
+  window.salvaCarrello(carrello);
+  renderCarrello();
 };
 
-window.rimuoviDalCarrello = function(id) {
-  delete carrello[id];
-  localStorage.setItem("dispensa_carrello", JSON.stringify(carrello));
-  aggiornaCarrello();
-};
-
-function aggiornaCarrello() {
-  const ids = Object.keys(carrello).map(Number);
-
-  if (ids.length === 0) {
-    listaCarrelloEl.innerHTML = `<li style="color:var(--colore-testo-tenue); font-size:0.95rem;">Il carrello è vuoto. Aggiungi un alimento dal catalogo.</li>`;
+function renderCarrello() {
+  if (carrello.length === 0) {
+    listaCarrelloEl.innerHTML = `<li style="color:var(--colore-testo-tenue); font-size:0.92rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
     kpiCostoEl.textContent = "0,00 €";
     kpiCo2El.textContent = "0,00 kg";
     statoBudgetEl.style.display = "none";
     aggiornaGrafico(0, 0, 0);
-    aggiornaRicette([]);
     return;
   }
 
-  let totaleCosto = 0;
-  let totaleCo2 = 0;
+  let totCosto = 0;
+  let totCo2 = 0;
   let totProt = 0, totCarb = 0, totGrassi = 0;
 
-  listaCarrelloEl.innerHTML = ids.map(id => {
-    const a = alimenti.find(item => item.id === id);
-    if (!a) return "";
-    const grammi = Number(carrello[id]);
-    const kg = grammi / 1000;
-    const porzioni100g = grammi / 100;
+  listaCarrelloEl.innerHTML = carrello.map(item => {
+    const kg = item.grammi / 1000;
+    const p100 = item.grammi / 100;
+    const subCosto = item.prezzoKg !== null ? kg * item.prezzoKg : null;
+    if (subCosto !== null) totCosto += subCosto;
+    if (item.co2Kg !== null) totCo2 += kg * item.co2Kg;
 
-    const subCosto = kg * Number(a.prezzo_medio);
-    const subCo2 = kg * Number(a.co2_kg);
+    totProt += p100 * (item.proteine100 || 0);
+    totCarb += p100 * (item.carboidrati100 || 0);
+    totGrassi += p100 * (item.grassi100 || 0);
 
-    totaleCosto += subCosto;
-    totaleCo2 += subCo2;
-    totProt += porzioni100g * Number(a.proteine_100g);
-    totCarb += porzioni100g * Number(a.carboidrati_100g);
-    totGrassi += porzioni100g * Number(a.grassi_100g);
-
+    const etichettaSub = subCosto !== null ? formattaEuro(subCosto) : "confezionato";
     return `
       <li class="cart-item">
         <div>
-          <strong>${a.nome}</strong><br>
-          <span class="mono" style="font-size:0.82rem; color:var(--colore-testo-tenue);">${formattaPeso(grammi, a.unita)} · ${formattaEuro(subCosto)}</span>
+          <strong>${item.nome}</strong><br>
+          <span class="mono" style="font-size:0.8rem; color:var(--colore-testo-tenue);">${formattaPeso(item.grammi, item.unitaBase)} · ${etichettaSub}</span>
         </div>
-        <button type="button" class="btn btn-secondary btn-small" onclick="rimuoviDalCarrello(${a.id})" aria-label="Rimuovi ${a.nome}">✕</button>
+        <button type="button" class="btn btn-secondary btn-small" onclick="rimuoviItem('${item.chiave}')" aria-label="Rimuovi ${item.nome}">✕</button>
       </li>
     `;
   }).join("");
 
-  kpiCostoEl.textContent = formattaEuro(totaleCosto);
-  kpiCo2El.textContent = totaleCo2.toFixed(2).replace(".", ",") + " kg";
+  kpiCostoEl.textContent = formattaEuro(totCosto);
+  kpiCo2El.textContent = totCo2.toFixed(2).replace(".", ",") + " kg";
 
   const budgetMax = Number(budgetMaxEl.value) || 0;
   statoBudgetEl.style.display = "block";
-  if (totaleCosto <= budgetMax) {
+  if (totCosto <= budgetMax) {
     statoBudgetEl.className = "status-box status-ok";
-    statoBudgetEl.textContent = `Rientri nel budget: ti restano ${formattaEuro(budgetMax - totaleCosto)}.`;
+    statoBudgetEl.textContent = `Rientri nel budget: restano ${formattaEuro(budgetMax - totCosto)}.`;
   } else {
     statoBudgetEl.className = "status-box status-error";
-    statoBudgetEl.textContent = `Hai superato il budget di ${formattaEuro(totaleCosto - budgetMax)}.`;
+    statoBudgetEl.textContent = `Budget superato di ${formattaEuro(totCosto - budgetMax)}.`;
   }
 
   aggiornaGrafico(Math.round(totProt), Math.round(totCarb), Math.round(totGrassi));
-  aggiornaRicette(ids);
 }
 
 function aggiornaGrafico(prot, carb, grassi) {
   const ctx = document.getElementById("grafico-macro");
-  const dati = (prot + carb + grassi) > 0 ? [prot, carb, grassi] : [1, 1, 1];
-  const colori = (prot + carb + grassi) > 0 ? ["#1f5c43", "#d96b27", "#c9a227"] : ["#e5e2d9", "#e5e2d9", "#e5e2d9"];
+  const hasDati = prot + carb + grassi > 0;
+  const dati = hasDati ? [prot, carb, grassi] : [1, 1, 1];
+  const colori = hasDati ? ["#1f5c43", "#d96b27", "#c9a227"] : ["#e5e2d9", "#e5e2d9", "#e5e2d9"];
 
   if (graficoMacro) {
     graficoMacro.data.datasets[0].data = dati;
@@ -237,81 +449,52 @@ function aggiornaGrafico(prot, carb, grassi) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { position: "bottom" }
-      }
+      plugins: { legend: { position: "bottom" } }
     }
   });
 }
 
-function aggiornaRicette(idsNelCarrello) {
-  if (idsNelCarrello.length === 0) {
-    listaRicetteEl.innerHTML = `<p style="margin:0;">Aggiungi degli ingredienti per scoprire cosa puoi preparare.</p>`;
-    return;
-  }
+// === EVENTI ===
+filtroRicercaEl.addEventListener("input", renderFreschi);
+filtroCategoriaEl.addEventListener("change", renderFreschi);
+budgetMaxEl.addEventListener("input", renderCarrello);
 
-  const valutate = ricette.map(r => {
-    const richiesti = relRicette.filter(rel => rel.ricetta_id === r.id).map(rel => rel.alimento_id);
-    const mancanti = richiesti.filter(id => !idsNelCarrello.includes(id));
-    return { ...r, richiesti, mancanti };
-  }).filter(r => r.mancanti.length <= 1);
+formApiEl.addEventListener("submit", e => {
+  e.preventDefault();
+  eseguiRicercaApi(inputApiEl.value);
+});
 
-  if (valutate.length === 0) {
-    listaRicetteEl.innerHTML = `<p style="margin:0;">Nessuna ricetta pronta al momento. Prova ad aggiungere verdure di base, uova, riso o legumi.</p>`;
-    return;
-  }
-
-  listaRicetteEl.innerHTML = valutate.map(r => {
-    const statoBadge = r.mancanti.length === 0
-      ? `<span class="badge badge-green">Pronta subito!</span>`
-      : `<span class="badge badge-orange">Manca 1 ingrediente</span>`;
-    return `
-      <div style="padding:0.75rem 0; border-bottom:1px solid var(--colore-bordo);">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-          <strong>${r.titolo}</strong>
-          ${statoBadge}
-        </div>
-        <p style="margin:0.25rem 0 0; font-size:0.85rem;">${r.tempo_min} min · ${r.difficolta} — ${r.descrizione}</p>
-      </div>
-    `;
-  }).join("");
-}
-
-filtroRicercaEl.addEventListener("input", renderCatalogo);
-filtroCategoriaEl.addEventListener("change", renderCatalogo);
-budgetMaxEl.addEventListener("input", aggiornaCarrello);
+presetBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    inputApiEl.value = btn.dataset.query;
+    eseguiRicercaApi(btn.dataset.query);
+  });
+});
 
 btnSvuota.addEventListener("click", () => {
-  carrello = {};
-  localStorage.removeItem("dispensa_carrello");
-  aggiornaCarrello();
+  carrello = [];
+  window.salvaCarrello(carrello);
+  renderCarrello();
 });
 
 btnExportCsv.addEventListener("click", () => {
-  const righe = Object.keys(carrello).map(Number).map(id => {
-    const a = alimenti.find(item => item.id === id);
-    if (!a) return null;
-    const grammi = Number(carrello[id]);
-    const kg = grammi / 1000;
-    return {
-      Alimento: a.nome,
-      Categoria: a.categoria,
-      Quantita: formattaPeso(grammi, a.unita),
-      Costo_Euro: (kg * Number(a.prezzo_medio)).toFixed(2),
-      CO2_kg: (kg * Number(a.co2_kg)).toFixed(2)
-    };
-  }).filter(Boolean);
-
-  if (righe.length === 0) return;
-
+  if (carrello.length === 0) return;
+  const righe = carrello.map(item => ({
+    Prodotto: item.nome,
+    Tipo: item.tipo,
+    Marca_o_Reparto: item.marca,
+    Quantita: formattaPeso(item.grammi, item.unitaBase),
+    Costo_Stimato_Euro: item.prezzoKg !== null ? ((item.grammi / 1000) * item.prezzoKg).toFixed(2) : "N.D."
+  }));
   const csv = Papa.unparse(righe);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "lista-spesa-dispensa.csv";
-  link.click();
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "spesa-dispensa.csv";
+  a.click();
   URL.revokeObjectURL(url);
 });
 
-caricaDati();
+caricaAlimenti();
+renderCarrello();

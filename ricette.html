@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ricette — Dispensa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">Dispensa</a>
+      <nav aria-label="Navigazione principale">
+        <ul class="nav-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="pianificatore.html">Spesa <span id="nav-count" class="nav-badge" hidden>0</span></a></li>
+          <li><a href="ricette.html" aria-current="page">Ricette</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenuto" class="container">
+    <h1>Idee in cucina</h1>
+    <p class="lead">Incrociamo gli alimenti freschi e i prodotti confezionati del tuo carrello per mostrarti subito cosa puoi preparare e quanto tempo serve.</p>
+
+    <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
+      Caricamento delle ricette…
+    </div>
+
+    <div id="riepilogo-dispensa" class="card" style="margin-bottom: 1.5rem;" hidden>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
+        <p id="testo-riepilogo" style="margin:0;"></p>
+        <a href="pianificatore.html" class="btn btn-secondary btn-small">Modifica spesa</a>
+      </div>
+    </div>
+
+    <section aria-labelledby="titolo-pronte" style="margin-bottom: 2rem;">
+      <h2 id="titolo-pronte">Pronte con quello che hai (o manca 1 ingrediente)</h2>
+      <div id="griglia-ricette-compatibili" class="grid-3"></div>
+    </section>
+
+    <section aria-labelledby="titolo-tutte">
+      <h2 id="titolo-tutte">Tutte le ricette</h2>
+      <div id="griglia-ricette-tutte" class="grid-3"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin: 0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione sono indicativi.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+  <script src="ricette.js"></script>
+</body>
+</html>
