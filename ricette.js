@@ -17,66 +17,30 @@ let tutteRicette = [];
 let relazioni = [];
 let mappaAlimenti = new Map();
 
-// Mappa ufficiale: tag Open Food Facts (categories_tags) -> gruppo ricetta
 const TAG_OFF_TO_GRUPPO = {
-  "en:pastas": "pasta",
-  "en:dry-pastas": "pasta",
-  "en:fresh-pastas": "pasta",
-  "en:spaghetti": "pasta",
-  "en:penne": "pasta",
-  "en:fusilli": "pasta",
-  "en:rigatoni": "pasta",
-  "en:gnocchi": "pasta",
-  "en:rices": "riso",
-  "en:white-rices": "riso",
-  "en:basmati-rices": "riso",
-  "en:carnaroli-rices": "riso",
-  "en:arborio-rices": "riso",
-  "en:tomatoes": "pomodoro",
-  "en:tomato-sauces": "pomodoro",
-  "en:tomato-purees": "pomodoro",
-  "en:canned-tomatoes": "pomodoro",
-  "en:tunas": "tonno",
-  "en:canned-tunas": "tonno",
-  "en:salmons": "salmone",
-  "en:smoked-salmons": "salmone",
-  "en:chickpeas": "ceci",
-  "en:lentils": "lenticchie",
-  "en:beans": "fagioli",
-  "en:white-beans": "fagioli",
-  "en:borlotti-beans": "fagioli",
-  "en:eggs": "uova",
-  "en:milks": "latte",
-  "en:yogurts": "yogurt",
-  "en:greek-style-yogurts": "yogurt",
-  "en:mozzarella": "mozzarella",
-  "en:ricotta": "ricotta",
-  "en:parmesan": "parmigiano",
-  "en:grana-padano": "parmigiano",
-  "en:pecorino": "pecorino",
-  "en:breads": "pane",
-  "en:whole-wheat-breads": "pane",
-  "en:focaccia": "focaccia",
-  "en:potatoes": "patate",
-  "en:onions": "cipolla",
-  "en:garlics": "aglio",
-  "en:carrots": "carote",
-  "en:zucchini": "zucchine",
-  "en:eggplants": "melanzane",
-  "en:bell-peppers": "peperoni",
-  "en:mushrooms": "funghi",
-  "en:spinach": "spinaci",
-  "en:chicken": "pollo",
-  "en:turkey": "tacchino",
-  "en:walnuts": "noci",
-  "en:almonds": "mandorle",
-  "en:pistachios": "pistacchi",
-  "en:apples": "mele",
-  "en:pears": "pere",
-  "en:bananas": "banane",
-  "en:oranges": "arance",
-  "en:lemons": "limone",
-  "en:kiwis": "kiwi",
+  "en:pastas": "pasta", "en:dry-pastas": "pasta", "en:fresh-pastas": "pasta",
+  "en:spaghetti": "pasta", "en:penne": "pasta", "en:fusilli": "pasta",
+  "en:rigatoni": "pasta", "en:gnocchi": "pasta",
+  "en:rices": "riso", "en:white-rices": "riso", "en:basmati-rices": "riso",
+  "en:carnaroli-rices": "riso", "en:arborio-rices": "riso",
+  "en:tomatoes": "pomodoro", "en:tomato-sauces": "pomodoro",
+  "en:tomato-purees": "pomodoro", "en:canned-tomatoes": "pomodoro",
+  "en:tunas": "tonno", "en:canned-tunas": "tonno",
+  "en:salmons": "salmone", "en:smoked-salmons": "salmone",
+  "en:chickpeas": "ceci", "en:lentils": "lenticchie",
+  "en:beans": "fagioli", "en:white-beans": "fagioli", "en:borlotti-beans": "fagioli",
+  "en:eggs": "uova", "en:milks": "latte",
+  "en:yogurts": "yogurt", "en:greek-style-yogurts": "yogurt",
+  "en:mozzarella": "mozzarella", "en:ricotta": "ricotta",
+  "en:parmesan": "parmigiano", "en:grana-padano": "parmigiano", "en:pecorino": "pecorino",
+  "en:breads": "pane", "en:whole-wheat-breads": "pane", "en:focaccia": "focaccia",
+  "en:potatoes": "patate", "en:onions": "cipolla", "en:garlics": "aglio",
+  "en:carrots": "carote", "en:zucchini": "zucchine", "en:eggplants": "melanzane",
+  "en:bell-peppers": "peperoni", "en:mushrooms": "funghi", "en:spinach": "spinaci",
+  "en:chicken": "pollo", "en:turkey": "tacchino",
+  "en:walnuts": "noci", "en:almonds": "mandorle", "en:pistachios": "pistacchi",
+  "en:apples": "mele", "en:pears": "pere", "en:bananas": "banane",
+  "en:oranges": "arance", "en:lemons": "limone", "en:kiwis": "kiwi",
   "en:strawberries": "fragole"
 };
 
@@ -158,8 +122,6 @@ const SINONIMI = {
   spezzatino: ["spezzatin"]
 };
 
-// Prodotti confezionati composti o snack aromatizzati: evitiamo di estrarre parole secondarie dal nome
-// (es. "hamburger vegetali ai piselli e mozzarella" NON deve matchare "mozzarella" per la Caprese)
 const PRODOTTI_COMPOSTI_O_SNACK = [
   "hamburger", "burger", "cotolett", "polpett", "bastoncini", "nuggets",
   "pizza", "piadina", "panino", "tramezzin", "lasagn", "cannellon",
@@ -173,6 +135,20 @@ const PAROLE_RICETTA_NON_VEG = [
   "calamari", "orata", "merluzzo", "branzino", "alici", "sarde", "pollo",
   "tacchino", "manzo", "vitello", "lonza", "spezzatino", "prosciutto", "bresaola", "hamburger"
 ];
+
+function formattaEuro(val) {
+  return Number(val || 0).toLocaleString("it-IT", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }) + " €";
+}
+
+function costoPorzioneIngrediente(alimento, numPersone) {
+  const prezzoKg = Number(alimento.prezzo_medio);
+  const porzioneG = Number(alimento.porzione_g) || 100;
+  if (!prezzoKg || isNaN(prezzoKg)) return 0;
+  return (porzioneG / 1000) * prezzoKg * numPersone;
+}
 
 function ricettaEVeg(r) {
   if (r.vegetariana === false) return false;
@@ -190,7 +166,6 @@ function trovaGruppi(testo, categorieTags = [], eConfezionato = false) {
   const t = (testo || "").toLowerCase();
   const trovati = new Set();
 
-  // 1. Priorità ai categories_tags ufficiali di Open Food Facts
   if (Array.isArray(categorieTags)) {
     for (const tag of categorieTags) {
       const gruppo = TAG_OFF_TO_GRUPPO[tag];
@@ -198,19 +173,14 @@ function trovaGruppi(testo, categorieTags = [], eConfezionato = false) {
     }
   }
 
-  // Per i prodotti confezionati composti/snack usiamo SOLO i categories_tags ufficiali
-  // ed evitiamo il fallback testuale su parole secondarie come "mozzarella" o "limone"
   if (eConfezionato && eProdottoCompostoOSnack(t)) {
     return trovati;
   }
 
-  // 2. Evita falsi positivi tipo "Patate comuni a pasta gialla" -> gruppo "pasta"
   const ePatataPastaColorata = t.includes("patat") && /pasta\s+(gialla|bianca|rossa|soda)/i.test(t);
 
-  // 3. Fallback testuale sui sinonimi
   for (const [gruppo, parole] of Object.entries(SINONIMI)) {
     if (gruppo === "pasta" && ePatataPastaColorata) continue;
-
     const match = parole.some(p => {
       const re = new RegExp(`(^|[^a-zàèéìòù])${p}`, "i");
       return re.test(t);
@@ -233,7 +203,7 @@ function matchaIngrediente(nomeIngrediente, itemCarrello) {
   return false;
 }
 
-function renderCardRicetta(r, stato) {
+function renderCardRicetta(r, stato, numPersone) {
   let badge = `<span class="badge">Ricettario</span>`;
   let classeExtra = "";
   if (stato === "pronta") {
@@ -247,16 +217,39 @@ function renderCardRicetta(r, stato) {
     classeExtra = "card-idea";
   }
 
+  const labelPersone = numPersone === 1 ? "1 pers." : `${numPersone} pers.`;
+  let bloccoPrezzo = "";
+
+  if (stato === "pronta") {
+    bloccoPrezzo = `
+      <div style="margin-top:0.35rem; padding:0.42rem 0.6rem; border-radius:8px; background:var(--veg-soft); display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <span style="font-size:0.76rem; font-weight:700; color:var(--veg);">Da aggiungere</span>
+        <span class="mono" style="font-size:0.86rem; font-weight:700; color:var(--veg);">0,00 €</span>
+      </div>`;
+  } else if (stato === "quasi" || stato === "idea") {
+    bloccoPrezzo = `
+      <div style="margin-top:0.35rem; padding:0.42rem 0.6rem; border-radius:8px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <span style="font-size:0.74rem; color:var(--ink-muted);">Stima mancanti (${labelPersone})</span>
+        <span class="mono" style="font-size:0.86rem; font-weight:700; color:var(--forest-dark);">~${formattaEuro(r.costoMancanti)}</span>
+      </div>`;
+  } else if (r.costoTotale > 0) {
+    bloccoPrezzo = `
+      <div style="margin-top:0.35rem; padding:0.42rem 0.6rem; border-radius:8px; background:var(--bg); border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <span style="font-size:0.74rem; color:var(--ink-muted);">Stima porzione (${labelPersone})</span>
+        <span class="mono" style="font-size:0.84rem; font-weight:700; color:var(--ink);">~${formattaEuro(r.costoTotale)}</span>
+      </div>`;
+  }
+
   const haiHtml = (stato === "pronta" || stato === "quasi" || stato === "idea") && r.presentiNomi.length > 0
-    ? `<p style="margin:0.45rem 0 0; font-size:0.8rem; color:var(--veg);"><strong>Hai già:</strong> ${window.escapeHtml(r.presentiNomi.join(", "))}</p>`
+    ? `<p style="margin:0.35rem 0 0; font-size:0.8rem; color:var(--veg);"><strong>Hai già:</strong> ${window.escapeHtml(r.presentiNomi.join(", "))}</p>`
     : "";
 
   const mancaHtml = (stato === "quasi" || stato === "idea") && r.mancantiNomi.length > 0
-    ? `<p style="margin:0.15rem 0 0; font-size:0.8rem; color:var(--amber);"><strong>Ti manca:</strong> ${window.escapeHtml(r.mancantiNomi.join(", "))}</p>`
+    ? `<p style="margin:0.12rem 0 0; font-size:0.8rem; color:var(--amber);"><strong>Ti manca:</strong> ${window.escapeHtml(r.mancantiNomi.join(", "))}</p>`
     : "";
 
   return `
-    <article class="card ${classeExtra}" style="display:flex; flex-direction:column; gap:0.48rem;">
+    <article class="card ${classeExtra}" style="display:flex; flex-direction:column; gap:0.42rem;">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.35rem;">
         <div style="display:flex; flex-wrap:wrap; gap:0.3rem;">
           ${badge}
@@ -270,28 +263,38 @@ function renderCardRicetta(r, stato) {
       <p style="margin:0; font-size:0.86rem; color:var(--ink-muted);">${window.escapeHtml(r.difficolta)} · ${window.escapeHtml(r.descrizione)}</p>
       ${haiHtml}
       ${mancaHtml}
+      ${bloccoPrezzo}
     </article>
   `;
 }
 
 function renderPagina() {
   const carrello = window.leggiCarrello();
+  const numPersone = typeof window.leggiPersone === "function" ? window.leggiPersone() : 1;
   const soloVeg = filtroVegEl.checked;
   const confezionati = carrello.filter(item => item.tipo !== "fresco");
 
   testoRiepilogoEl.innerHTML = carrello.length > 0
-    ? `Nel carrello hai <strong>${carrello.length}</strong> ${carrello.length === 1 ? "prodotto" : "prodotti"} (tra freschi e confezionati).`
-    : `Il carrello è vuoto: aggiungi degli ingredienti in Spesa per ricevere consigli mirati.`;
+    ? `In dispensa hai <strong>${carrello.length}</strong> ${carrello.length === 1 ? "prodotto" : "prodotti"}. I costi dei mancanti sono stimati a porzione per <strong>${numPersone}</strong> ${numPersone === 1 ? "persona" : "persone"}.`
+    : `La dispensa è vuota: aggiungi ciò che hai già in casa per vedere cosa cucinare e quanto ti manca da spendere.`;
 
   const valutate = tutteRicette
     .filter(r => !soloVeg || ricettaEVeg(r))
     .map(r => {
-      const richiestiIds = relazioni.filter(rel => rel.ricetta_id === r.id).map(rel => rel.alimento_id);
-      const richiestiNomi = richiestiIds.map(id => mappaAlimenti.get(id)).filter(Boolean);
-      const presentiNomi = richiestiNomi.filter(nomeIng => carrello.some(item => matchaIngrediente(nomeIng, item)));
-      const mancantiNomi = richiestiNomi.filter(nomeIng => !carrello.some(item => matchaIngrediente(nomeIng, item)));
+      const richiestiObj = relazioni
+        .filter(rel => rel.ricetta_id === r.id)
+        .map(rel => mappaAlimenti.get(rel.alimento_id))
+        .filter(Boolean);
 
-      // Match diretto sui confezionati anche tramite titolo e descrizione ricetta
+      const presentiObj = richiestiObj.filter(ing => carrello.some(item => matchaIngrediente(ing.nome, item)));
+      const mancantiObj = richiestiObj.filter(ing => !carrello.some(item => matchaIngrediente(ing.nome, item)));
+
+      const costoTotale = richiestiObj.reduce((sum, ing) => sum + costoPorzioneIngrediente(ing, numPersone), 0);
+      const costoMancanti = mancantiObj.reduce((sum, ing) => sum + costoPorzioneIngrediente(ing, numPersone), 0);
+
+      const presentiNomi = presentiObj.map(ing => ing.nome);
+      const mancantiNomi = mancantiObj.map(ing => ing.nome);
+
       const gruppiRicetta = trovaGruppi(`${r.titolo || ""} ${r.descrizione || ""}`, [], false);
       const matchConfezionati = [];
       for (const item of confezionati) {
@@ -311,9 +314,20 @@ function renderPagina() {
         }
       }
 
-      return { ...r, richiestiNomi, presentiNomi: tuttiPresenti, mancantiNomi };
+      return {
+        ...r,
+        presentiNomi: tuttiPresenti,
+        mancantiNomi,
+        costoTotale,
+        costoMancanti
+      };
     })
-    .sort((a, b) => b.presentiNomi.length - a.presentiNomi.length || a.mancantiNomi.length - b.mancantiNomi.length || a.tempo_min - b.tempo_min);
+    .sort((a, b) =>
+      b.presentiNomi.length - a.presentiNomi.length ||
+      a.mancantiNomi.length - b.mancantiNomi.length ||
+      a.costoMancanti - b.costoMancanti ||
+      a.tempo_min - b.tempo_min
+    );
 
   const pronte = carrello.length > 0 ? valutate.filter(r => r.presentiNomi.length > 0 && r.mancantiNomi.length === 0) : [];
   const quasi = carrello.length > 0 ? valutate.filter(r => r.presentiNomi.length > 0 && r.mancantiNomi.length === 1) : [];
@@ -326,7 +340,7 @@ function renderPagina() {
   if (carrello.length === 0) {
     boxVuotoEl.hidden = false;
     boxVuotoEl.className = "status-box";
-    boxVuotoEl.innerHTML = `Aggiungi almeno un alimento in <a href="pianificatore.html" style="color:var(--forest); font-weight:700;">Spesa</a> per sbloccare le ricette consigliate.`;
+    boxVuotoEl.innerHTML = `Aggiungi almeno un alimento in <a href="pianificatore.html" style="color:var(--forest); font-weight:700;">La mia dispensa</a> per sbloccare le ricette consigliate.`;
   } else if (pronte.length === 0 && quasi.length === 0 && idee.length === 0) {
     boxVuotoEl.hidden = false;
     boxVuotoEl.className = "status-box status-warn";
@@ -335,10 +349,10 @@ function renderPagina() {
     boxVuotoEl.hidden = true;
   }
 
-  grigliaPronteEl.innerHTML = pronte.map(r => renderCardRicetta(r, "pronta")).join("");
-  grigliaQuasiEl.innerHTML = quasi.map(r => renderCardRicetta(r, "quasi")).join("");
-  grigliaIdeeEl.innerHTML = idee.map(r => renderCardRicetta(r, "idea")).join("");
-  grigliaTutteEl.innerHTML = valutate.map(r => renderCardRicetta(r, "base")).join("");
+  grigliaPronteEl.innerHTML = pronte.map(r => renderCardRicetta(r, "pronta", numPersone)).join("");
+  grigliaQuasiEl.innerHTML = quasi.map(r => renderCardRicetta(r, "quasi", numPersone)).join("");
+  grigliaIdeeEl.innerHTML = idee.map(r => renderCardRicetta(r, "idea", numPersone)).join("");
+  grigliaTutteEl.innerHTML = valutate.map(r => renderCardRicetta(r, "base", numPersone)).join("");
 }
 
 async function caricaRicette() {
@@ -346,7 +360,7 @@ async function caricaRicette() {
     const [resRicette, resRel, resAlimenti] = await Promise.all([
       window.db.from("ricette").select("*").order("tempo_min"),
       window.db.from("ricette_alimenti").select("*"),
-      window.db.from("alimenti").select("id, nome")
+      window.db.from("alimenti").select("id, nome, prezzo_medio, porzione_g, unita")
     ]);
 
     if (resRicette.error || resRel.error || resAlimenti.error) {
@@ -355,7 +369,7 @@ async function caricaRicette() {
 
     tutteRicette = resRicette.data || [];
     relazioni = resRel.data || [];
-    mappaAlimenti = new Map((resAlimenti.data || []).map(a => [a.id, a.nome]));
+    mappaAlimenti = new Map((resAlimenti.data || []).map(a => [a.id, a]));
 
     statoEl.style.display = "none";
     renderPagina();

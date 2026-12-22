@@ -87,7 +87,7 @@ function emojiPerProdotto(item) {
   return "🛒";
 }
 
-// === ACCORDION CARRELLO MOBILE ===
+// === ACCORDION DISPENSA MOBILE ===
 cartToggleBtn.addEventListener("click", () => {
   const chiuso = cartDetailsEl.getAttribute("data-collapsed") === "true";
   cartDetailsEl.setAttribute("data-collapsed", String(!chiuso));
@@ -349,7 +349,6 @@ async function fetchOpenFoodConRetry(urls) {
       return { ok: true, json };
     } catch (err) {
       ultimoErrore = err;
-      // Breve pausa prima del tentativo successivo su fallback
       if (i < urls.length - 1) {
         await new Promise(resolve => setTimeout(resolve, 650));
       }
@@ -360,7 +359,7 @@ async function fetchOpenFoodConRetry(urls) {
 
 function renderRisultatiApi(prodotti, queryLabel) {
   ultimiProdottiApi = prodotti;
-  mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci la quantità e aggiungili al carrello.`, "ok");
+  mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci la quantità e aggiungili alla dispensa.`, "ok");
 
   risultatiApiEl.innerHTML = prodotti.map((p, idx) => {
     const nome = p.product_name_it || p.product_name || "Prodotto senza nome";
@@ -505,7 +504,7 @@ async function eseguiRicercaApi(rawQuery) {
   }
 }
 
-// === CARRELLO ===
+// === DISPENSA (ELENCO PRODOTTI CHE HAI GIÀ IN CASA) ===
 listaCarrelloEl.addEventListener("click", e => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
@@ -541,10 +540,10 @@ function renderCarrello() {
   const nFreschi = carrello.filter(i => i.tipo === "fresco").length;
   const nConf = carrello.filter(i => i.tipo === "confezionato").length;
   kpiProdottiEl.textContent = String(carrello.length);
-  kpiProdottiSubEl.textContent = carrello.length === 0 ? "carrello vuoto" : `${nFreschi} freschi · ${nConf} conf.`;
+  kpiProdottiSubEl.textContent = carrello.length === 0 ? "dispensa vuota" : `${nFreschi} freschi · ${nConf} conf.`;
 
   if (carrello.length === 0) {
-    listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.86rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
+    listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.86rem;">La dispensa è vuota. Aggiungi gli ingredienti che hai già in casa.</li>`;
     kpiCostoEl.textContent = "0,00 €";
     kpiCostoSubEl.textContent = "0,00 € a persona";
     trafficBoxEl.setAttribute("data-level", "none");
@@ -595,7 +594,6 @@ function renderCarrello() {
   kpiCostoEl.textContent = formattaEuro(totCosto);
   kpiCostoSubEl.textContent = `${formattaEuro(totCosto / numPersone)} a persona`;
 
-  // Stima intuitiva: media auto a benzina ~0,20 kg CO₂/km => 1 kg CO₂ ≈ 5 km
   if (!hasCo2) {
     trafficBoxEl.setAttribute("data-level", "none");
     tlTitleEl.textContent = "Solo confezionati";
@@ -628,10 +626,10 @@ function renderCarrello() {
     statoBudgetEl.style.display = "block";
     if (totCosto <= budgetMax) {
       statoBudgetEl.className = "status-box status-ok";
-      statoBudgetEl.textContent = `Rientri nel budget: restano ${formattaEuro(budgetMax - totCosto)}.`;
+      statoBudgetEl.textContent = `Sotto la soglia: margine di ${formattaEuro(budgetMax - totCosto)}.`;
     } else {
       statoBudgetEl.className = "status-box status-error";
-      statoBudgetEl.textContent = `Budget superato di ${formattaEuro(totCosto - budgetMax)}.`;
+      statoBudgetEl.textContent = `Valore stimato oltre la soglia di ${formattaEuro(totCosto - budgetMax)}.`;
     }
   }
 
@@ -695,22 +693,22 @@ if (btnCopiaLista) {
     });
 
     const testo = [
-      `🛒 LISTA DELLA SPESA (Dispensa — per ${numPersone} ${numPersone === 1 ? "persona" : "persone"})`,
+      `🏠 IN DISPENSA (per ${numPersone} ${numPersone === 1 ? "porzione" : "porzioni"})`,
       "",
       ...righe,
       "",
-      `💰 Totale stimato freschi: ${formattaEuro(totCosto)}`
+      `💰 Valore stimato freschi: ${formattaEuro(totCosto)}`
     ].join("\n");
 
     try {
       await navigator.clipboard.writeText(testo);
       if (statoCopiaEl) {
-        statoCopiaEl.textContent = "Lista copiata negli appunti! Incollala in Note o WhatsApp.";
+        statoCopiaEl.textContent = "Elenco copiato negli appunti! Incollalo in Note o WhatsApp.";
         statoCopiaEl.style.display = "block";
         setTimeout(() => { statoCopiaEl.style.display = "none"; }, 3000);
       }
     } catch {
-      prompt("Copia la lista da qui:", testo);
+      prompt("Copia l'elenco da qui:", testo);
     }
   });
 }
@@ -746,14 +744,14 @@ btnExportCsv.addEventListener("click", () => {
     Tipo: item.tipo,
     Marca_o_Reparto: item.marca,
     Quantita: formattaPeso(item.grammi, item.unitaBase),
-    Costo_Stimato_Euro: item.prezzoKg !== null ? ((item.grammi / 1000) * item.prezzoKg).toFixed(2) : "N.D."
+    Valore_Stimato_Euro: item.prezzoKg !== null ? ((item.grammi / 1000) * item.prezzoKg).toFixed(2) : "N.D."
   }));
   const csv = Papa.unparse(righe);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "spesa-dispensa.csv";
+  a.download = "mia-dispensa.csv";
   a.click();
   URL.revokeObjectURL(url);
 });

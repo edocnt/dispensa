@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -18,7 +18,7 @@
       <nav aria-label="Navigazione principale">
         <ul class="nav-list">
           <li><a href="index.html">Home</a></li>
-          <li><a href="pianificatore.html">Spesa <span id="nav-count" class="nav-badge" hidden>0</span></a></li>
+          <li><a href="pianificatore.html">La mia dispensa <span id="nav-count" class="nav-badge" hidden>0</span></a></li>
           <li><a href="ricette.html" aria-current="page">Ricette</a></li>
         </ul>
       </nav>
@@ -27,7 +27,7 @@
 
   <main id="contenuto" class="container">
     <h1>Cosa puoi cucinare oggi</h1>
-    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti sempre le ricette correlate e il tempo stimato.</p>
+    <p class="lead">Incrociamo gli ingredienti freschi e confezionati che hai già in dispensa per mostrarti le ricette abbinabili e il costo stimato dei soli ingredienti mancanti.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
@@ -42,7 +42,7 @@
           <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           Solo vegetariane
         </label>
-        <a href="pianificatore.html" class="btn btn-primary btn-small">Modifica spesa</a>
+        <a href="pianificatore.html" class="btn btn-primary btn-small">Modifica dispensa</a>
       </div>
     </div>
 
@@ -74,12 +74,12 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione sono indicativi.</p>
+      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · I tempi di preparazione e i prezzi a porzione sono indicativi.</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=9"></script>
-  <script src="ricette.js?v=9"></script>
+  <script src="app.js?v=11"></script>
+  <script src="ricette.js?v=11"></script>
 </body>
 </html>

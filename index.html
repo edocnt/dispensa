@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dispensa — Spesa semplice, ricette veloci</title>
+  <title>Dispensa — Usa ciò che hai già in casa</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <a href="#contenuto" class="skip-link">Vai al contenuto principale</a>
@@ -18,7 +18,7 @@
       <nav aria-label="Navigazione principale">
         <ul class="nav-list">
           <li><a href="index.html" aria-current="page">Home</a></li>
-          <li><a href="pianificatore.html">Spesa <span id="nav-count" class="nav-badge" hidden>0</span></a></li>
+          <li><a href="pianificatore.html">La mia dispensa <span id="nav-count" class="nav-badge" hidden>0</span></a></li>
           <li><a href="ricette.html">Ricette</a></li>
         </ul>
       </nav>
@@ -26,67 +26,45 @@
   </header>
 
   <main id="contenuto" class="container">
-    <section class="hero-card">
-      <span class="hero-badge">Spesa consapevole · Zero account</span>
-      <h1>Metti insieme la spesa e scopri subito cosa puoi cucinare.</h1>
-      <p class="lead">
-        Dispensa unisce gli alimenti freschi del banco e i prodotti confezionati del supermercato
-        in un unico carrello. Controlla spesa, nutrienti in grammi e percentuale, impatto equivalente
-        in auto e scegli tra 200 ricette (100 vegetariane e 100 tradizionali).
-      </p>
-      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-top:1.35rem;">
-        <a href="pianificatore.html" class="btn btn-light">Componi la spesa →</a>
-        <a href="ricette.html" class="btn btn-outline-light">Vedi le ricette</a>
+    <section class="hero-card" aria-labelledby="titolo-hero">
+      <span class="hero-badge">Zero sprechi · Dati reali</span>
+      <h1 id="titolo-hero">Inserisci ciò che hai in casa, ti diciamo cosa cucinare.</h1>
+      <p class="lead">Dispensa ti aiuta a svuotare frigo e armadietto: segna gli ingredienti freschi o confezionati che vuoi finire e scopri subito le ricette abbinabili con la stima di quanto costa completarle.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-top:1.25rem;">
+        <a href="pianificatore.html" class="btn btn-light">Apri la mia dispensa →</a>
+        <a href="ricette.html" class="btn btn-outline-light">Esplora le ricette</a>
       </div>
     </section>
 
-    <section aria-labelledby="titolo-come-funziona" style="margin-bottom: 1.75rem;">
-      <h2 id="titolo-come-funziona">Come si usa in 3 passi</h2>
+    <section aria-labelledby="titolo-passaggi">
+      <h2 id="titolo-passaggi">Come funziona in 3 passaggi</h2>
       <div class="grid-3">
         <article class="card card-fresh">
           <span class="step-num step-forest">1</span>
-          <h3>Scegli freschi e sfusi</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Oltre 80 alimenti tra verdura, frutta, pasta, riso, carne, pesce e banco formaggi, con filtro per reparto e opzione vegetariana.</p>
+          <h3>Segna i freschi che vuoi finire</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--ink-muted);">Scegli frutta, verdura, carne, pesce o latticini già presenti in frigo e indica le quantità approssimative.</p>
         </article>
         <article class="card card-packaged">
           <span class="step-num step-slate">2</span>
-          <h3>Aggiungi i confezionati</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Cerca prodotti di marca per nome o codice a barre, guarda Nutri-Score e metti tutto nello stesso carrello pronto da copiare su Note.</p>
+          <h3>Aggiungi i prodotti confezionati</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--ink-muted);">Cerca per nome o codice a barre tramite Open Food Facts i pacchi aperti o le scorte che hai in dispensa.</p>
         </article>
         <article class="card card-almost">
           <span class="step-num step-amber">3</span>
-          <h3>Scopri cosa cucinare</h3>
-          <p style="margin:0; font-size:0.93rem; color:var(--ink-muted);">Incrociamo gli ingredienti del carrello con 200 ricette per mostrarti solo quelle pronte subito o a cui manca un ingrediente.</p>
+          <h3>Scopri ricette e costi mancanti</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--ink-muted);">Vedi subito cosa è pronto, cosa richiede un solo ingrediente in più e quanto costa (a porzione) ciò che ti manca.</p>
         </article>
-      </div>
-    </section>
-
-    <section aria-labelledby="titolo-dati" class="card">
-      <h2 id="titolo-dati">Chiarezza sui numeri e sulle fonti</h2>
-      <div class="grid-2">
-        <div>
-          <h3>Prezzi e semaforo ambientale</h3>
-          <p style="margin:0; font-size:0.92rem; color:var(--ink-muted);">
-            I km mostrati nel carrello indicano <strong>l'inquinamento equivalente prodotto percorrendo quei km con un'auto media a benzina</strong> (stima indicativa: ~0,20 kg CO₂/km, quindi 1 kg CO₂ ≈ 5 km). Il semaforo divide il totale per il numero di persone/pasti.
-          </p>
-        </div>
-        <div>
-          <h3>Origine dei dati</h3>
-          <p style="margin:0; font-size:0.92rem; color:var(--ink-muted);">
-            I dati sui prodotti confezionati provengono da <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (licenza ODbL), con valori nutrizionali sempre riferiti a <strong>100 g</strong> o <strong>100 ml</strong>. La tua lista resta salvata sul tuo dispositivo.
-          </p>
-        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · Dati confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL) · Caratteri: Google Fonts (SIL OFL).</p>
+      <p style="margin:0;"><strong>Dispensa</strong> — Progetto didattico · Dati confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL).</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
