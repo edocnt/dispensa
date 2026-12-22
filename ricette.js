@@ -7,7 +7,6 @@ const grigliaPronteEl = document.getElementById("griglia-pronte");
 const sezioneQuasiEl = document.getElementById("sezione-quasi");
 const grigliaQuasiEl = document.getElementById("griglia-quasi");
 const grigliaTutteEl = document.getElementById("griglia-tutte");
-const conteggioAltreEl = document.getElementById("conteggio-altre");
 
 const ICONA_FOGLIA = `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`;
 const ICONA_OROLOGIO = `<svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`;
@@ -16,7 +15,6 @@ let tutteRicette = [];
 let relazioni = [];
 let mappaAlimenti = new Map();
 
-// Gruppi rigorosi: pasta e riso sono SEPARATI per evitare falsi abbinamenti
 const SINONIMI = {
   riso: ["riso", "carnaroli", "arborio", "basmati", "risotto"],
   pasta: ["pasta", "spaghett", "penne", "rigaton", "fusill", "maccheron", "tagliatell", "farfall", "linguin", "bucatin"],
@@ -28,6 +26,7 @@ const SINONIMI = {
   zucchine: ["zucchin"],
   melanzane: ["melanzan"],
   peperoni: ["peperon"],
+  cetrioli: ["cetriol"],
   funghi: ["fungh", "champignon"],
   broccoli: ["broccol"],
   cavolfiore: ["cavolfior"],
@@ -37,6 +36,7 @@ const SINONIMI = {
   zucca: ["zucca"],
   spinaci: ["spinac"],
   bietole: ["bietol"],
+  lattuga: ["lattug", "iceberg", "insalat"],
   cipolla: ["cipoll"],
   aglio: ["aglio"],
   patate: ["patat", "batat"],
@@ -47,6 +47,8 @@ const SINONIMI = {
   tacchino: ["tacchin"],
   salmone: ["salmon"],
   cozze: ["cozz"],
+  alici: ["alici", "acciugh"],
+  sarde: ["sarde"],
   gamberi: ["gamber"],
   calamari: ["calamar"],
   orata: ["orat"],
@@ -65,14 +67,24 @@ const SINONIMI = {
   pizza_bianca: ["pizza bianca"],
   mele: ["mela", "mele"],
   pere: ["pera", "pere"],
+  banane: ["banan"],
   arance: ["aranc"],
+  clementine: ["clementin", "mandarin"],
   limone: ["limon"],
+  kiwi: ["kiwi"],
   fragole: ["fragol"],
+  pesche: ["pesca", "pesche"],
+  albicocche: ["albicocc"],
+  ciliegie: ["cilieg"],
+  uva: ["uva"],
+  prugne: ["prugn", "susin"],
   melone: ["melon"],
+  anguria: ["anguri", "cocomer"],
   fichi: ["fichi", "fico"],
   avocado: ["avocad"],
   noci: ["noce", "noci"],
   mandorle: ["mandorl"],
+  pistacchi: ["pistacch"],
   radicchio: ["radicchi"],
   lonza: ["lonza", "maial"],
   spezzatino: ["spezzatin"]
@@ -80,8 +92,8 @@ const SINONIMI = {
 
 const PAROLE_RICETTA_NON_VEG = [
   "macinato", "ragù", "polpette", "salsiccia", "salmone", "cozze", "gamberi",
-  "calamari", "orata", "merluzzo", "branzino", "pollo", "tacchino", "manzo",
-  "vitello", "lonza", "spezzatino", "prosciutto", "bresaola", "hamburger"
+  "calamari", "orata", "merluzzo", "branzino", "alici", "sarde", "pollo",
+  "tacchino", "manzo", "vitello", "lonza", "spezzatino", "prosciutto", "bresaola", "hamburger"
 ];
 
 function ricettaEVeg(r) {
@@ -108,7 +120,7 @@ function matchaIngrediente(nomeIngrediente, itemCarrello) {
   const ingLow = nomeIngrediente.toLowerCase();
   const itemLow = (itemCarrello.nome || "").toLowerCase();
   if (itemCarrello.tipo === "fresco" && itemLow === ingLow) return true;
-  if (itemCarrello.tipo === "fresco") return false; // per i freschi deve coincidere esattamente l'alimento
+  if (itemCarrello.tipo === "fresco") return false;
   const gruppiIng = trovaGruppi(ingLow);
   const gruppiItem = trovaGruppi(itemLow);
   for (const g of gruppiIng) {
@@ -187,15 +199,13 @@ function renderPagina() {
   } else if (pronte.length === 0 && quasi.length === 0) {
     boxVuotoEl.hidden = false;
     boxVuotoEl.className = "status-box status-warn";
-    boxVuotoEl.textContent = "Nessuna ricetta pronta o quasi pronta con gli ingredienti attuali. Prova ad aggiungere uova, pomodori, riso, patate o una proteina.";
+    boxVuotoEl.textContent = "Nessuna ricetta pronta o quasi pronta con gli ingredienti attuali. Prova ad aggiungere un ingrediente fresco o apre il ricettario qui sotto.";
   } else {
     boxVuotoEl.hidden = true;
   }
 
   grigliaPronteEl.innerHTML = pronte.map(r => renderCardRicetta(r, "pronta")).join("");
   grigliaQuasiEl.innerHTML = quasi.map(r => renderCardRicetta(r, "quasi")).join("");
-
-  conteggioAltreEl.textContent = String(valutate.length);
   grigliaTutteEl.innerHTML = valutate.map(r => renderCardRicetta(r, "base")).join("");
 }
 
