@@ -29,15 +29,30 @@
     <h1>Componi la tua spesa</h1>
     <p class="lead">Scegli alimenti freschi o cerca prodotti confezionati per nome o codice a barre: vanno tutti nello stesso carrello.</p>
 
+    <div class="color-legend" aria-label="Legenda colori">
+      <span class="legend-item"><span class="legend-dot" style="background:var(--forest);"></span> Freschi e sfusi</span>
+      <span class="legend-item"><span class="legend-dot" style="background:var(--slate);"></span> Confezionati (Open Food Facts)</span>
+      <span class="legend-item"><span class="legend-dot" style="background:var(--veg);"></span> Vegetariano / Basso impatto</span>
+    </div>
+
     <div class="planner-layout">
       <section aria-label="Catalogo prodotti">
         <div class="tabs-bar" role="tablist" aria-label="Tipo di prodotto">
-          <button type="button" class="tab-btn" id="tab-freschi" role="tab" aria-selected="true" aria-controls="panel-freschi">Freschi e sfusi</button>
-          <button type="button" class="tab-btn" id="tab-confezionati" role="tab" aria-selected="false" aria-controls="panel-confezionati">Confezionati</button>
+          <button type="button" class="tab-btn" id="tab-freschi" role="tab" aria-selected="true" aria-controls="panel-freschi">
+            <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            Freschi e sfusi
+          </button>
+          <button type="button" class="tab-btn" id="tab-confezionati" role="tab" aria-selected="false" aria-controls="panel-confezionati">
+            <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/></svg>
+            Confezionati
+          </button>
         </div>
 
         <div id="panel-freschi" role="tabpanel" aria-labelledby="tab-freschi">
-          <div id="stato-freschi" class="status-box" role="status" aria-live="polite">Caricamento del catalogo alimenti…</div>
+          <div id="stato-freschi" class="status-box" role="status" aria-live="polite">
+            Caricamento del catalogo alimenti…
+          </div>
+
           <div class="filters-panel">
             <div class="filters-row-main">
               <div class="filter-group">
@@ -46,18 +61,22 @@
               </div>
               <div class="filter-group">
                 <label for="filtro-categoria">Reparto</label>
-                <select id="filtro-categoria"><option value="Tutte">Tutti i reparti</option></select>
+                <select id="filtro-categoria">
+                  <option value="Tutte">Tutti i reparti</option>
+                </select>
               </div>
             </div>
             <div class="filters-row-sub">
               <label class="check-pill" for="filtro-veg">
                 <input type="checkbox" id="filtro-veg">
                 <span class="check-pill-dot" aria-hidden="true"></span>
+                <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
                 Solo vegetariano
               </label>
               <span id="conteggio-alimenti" class="results-count"></span>
             </div>
           </div>
+
           <div id="griglia-alimenti" class="grid-2"></div>
         </div>
 
@@ -70,18 +89,35 @@
               </div>
               <button type="submit" id="btn-api-cerca" class="btn btn-slate" style="height:42px;">Cerca prodotto</button>
             </form>
+
+            <div style="margin-top:0.8rem; display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center;">
+              <span style="font-size:0.78rem; font-weight:700; color:var(--ink-muted);">Prova veloce:</span>
+              <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="spaghetti barilla">Spaghetti Barilla</button>
+              <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="yogurt greco">Yogurt greco</button>
+              <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="8076800195057">Codice: 8076800195057</button>
+            </div>
           </div>
+
           <div id="stato-api" class="status-box" role="status" aria-live="polite" style="display:none;"></div>
           <div id="risultati-api" class="grid-2"></div>
+
+          <p style="font-size:0.8rem; color:var(--ink-muted); margin-top:1rem;">
+            Dati prodotti confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL). Valori riferiti a <strong>100 g</strong> o <strong>100 ml</strong>.
+          </p>
         </div>
       </section>
 
       <aside class="cart-sidebar" aria-labelledby="titolo-carrello">
         <div class="cart-card" id="cart-details" data-collapsed="true">
           <div class="cart-header">
-            <h2 id="titolo-carrello">Carrello</h2>
+            <h2 id="titolo-carrello">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              Carrello
+            </h2>
             <div style="display:flex; gap:0.4rem; align-items:center;">
-              <button type="button" id="cart-toggle-btn" class="btn btn-outline-light btn-small cart-toggle-btn" aria-expanded="false">Dettagli ▾</button>
+              <button type="button" id="cart-toggle-btn" class="btn btn-outline-light btn-small cart-toggle-btn" aria-expanded="false">
+                Dettagli ▾
+              </button>
               <a href="ricette.html" class="btn btn-light btn-small">Ricette →</a>
             </div>
           </div>
@@ -90,9 +126,10 @@
             <div class="people-row">
               <span class="people-label">Persone / pasti</span>
               <div class="people-controls">
-                <button type="button" id="btn-persone-meno" class="btn btn-secondary btn-icon" aria-label="Diminuisci persone">−</button>
+                <button type="button" id="btn-persone-meno" class="btn btn-secondary btn-icon" aria-label="Diminuisci numero di persone">−</button>
+                <label for="num-persone" class="sr-only">Numero di persone o pasti</label>
                 <input type="number" id="num-persone" min="1" max="50" value="2">
-                <button type="button" id="btn-persone-piu" class="btn btn-secondary btn-icon" aria-label="Aumenta persone">+</button>
+                <button type="button" id="btn-persone-piu" class="btn btn-secondary btn-icon" aria-label="Aumenta numero di persone">+</button>
               </div>
             </div>
 
@@ -117,7 +154,7 @@
               </div>
               <div class="tl-text">
                 <span id="tl-title" class="tl-title">Impatto freschi</span>
-                <span id="tl-sub" class="tl-sub">Stima indicativa auto a benzina (~0,20 kg CO₂/km)</span>
+                <span id="tl-sub" class="tl-sub">Equivalente a km in auto a benzina</span>
               </div>
             </div>
           </div>
@@ -125,45 +162,51 @@
           <div class="cart-body">
             <label for="budget-max" style="display:block; font-size:0.8rem; font-weight:700; color:var(--ink-muted); margin-bottom:0.25rem;">Budget massimo freschi (€)</label>
             <input type="number" id="budget-max" value="25" min="1" max="1000" step="1" style="margin-bottom:0.65rem;">
+
             <div id="stato-budget" class="status-box status-ok" style="display:none; margin-bottom:0.75rem;"></div>
 
             <ul id="lista-carrello" class="cart-list">
-              <li style="color:var(--ink-muted); font-size:0.88rem;">Il carrello è vuoto.</li>
+              <li style="color:var(--ink-muted); font-size:0.88rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>
             </ul>
 
-            <div id="macro-riepilogo" class="kpi-row" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom:0.45rem;">
-              <div class="kpi-item">
-                <span class="kpi-label">Proteine</span>
-                <span id="macro-prot" class="kpi-value">0 g</span>
-                <span id="macro-prot-pct" class="kpi-sub">0%</span>
-              </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Carboidrati</span>
-                <span id="macro-carb" class="kpi-value">0 g</span>
-                <span id="macro-carb-pct" class="kpi-sub">0%</span>
-              </div>
-              <div class="kpi-item">
-                <span class="kpi-label">Grassi</span>
-                <span id="macro-grassi" class="kpi-value">0 g</span>
-                <span id="macro-grassi-pct" class="kpi-sub">0%</span>
-              </div>
-            </div>
-
             <div class="chart-wrapper">
-              <canvas id="grafico-macro" aria-label="Grafico a torta dei macro-nutrienti" role="img"></canvas>
+              <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti totali del carrello" role="img"></canvas>
+            </div>
+            <div class="macro-grid" aria-label="Dettaglio grammi e percentuali dei macro-nutrienti">
+              <div class="macro-box macro-box-prot">
+                <span class="macro-label">Proteine</span>
+                <span id="macro-prot-g" class="macro-val">0 g</span>
+                <span id="macro-prot-pct" class="macro-pct">0%</span>
+              </div>
+              <div class="macro-box macro-box-carb">
+                <span class="macro-label">Carboidrati</span>
+                <span id="macro-carb-g" class="macro-val">0 g</span>
+                <span id="macro-carb-pct" class="macro-pct">0%</span>
+              </div>
+              <div class="macro-box macro-box-fat">
+                <span class="macro-label">Grassi</span>
+                <span id="macro-fat-g" class="macro-val">0 g</span>
+                <span id="macro-fat-pct" class="macro-pct">0%</span>
+              </div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
-              <button type="button" id="btn-copia-note" class="btn btn-primary btn-small">Copia per Note</button>
+              <button type="button" id="btn-copia-lista" class="btn btn-primary btn-small" style="flex:1 1 auto;">Copia lista (Note)</button>
               <button type="button" id="btn-export-csv" class="btn btn-secondary btn-small">CSV</button>
               <button type="button" id="btn-svuota" class="btn btn-secondary btn-small">Svuota</button>
             </div>
-            <p id="stato-export" style="margin:0.45rem 0 0; font-size:0.78rem; color:var(--veg); font-weight:600;"></p>
+            <p id="stato-copia" style="margin:0.45rem 0 0; font-size:0.76rem; color:var(--veg); font-weight:700; display:none;" role="status" aria-live="polite"></p>
           </div>
         </div>
       </aside>
     </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin:0;"><strong>Dispensa</strong> · Grafici: Chart.js · Esportazione CSV: Papa Parse · Stima auto: ~0,20 kg CO₂/km (auto a benzina media) · Dati confezionati: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL).</p>
+    </div>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
