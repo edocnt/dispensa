@@ -14,6 +14,7 @@ const btnSvuota = document.getElementById("btn-svuota");
 let alimenti = [];
 let ricette = [];
 let relRicette = [];
+// Il carrello salva le quantità in grammi (es. { "1": 250 })
 let carrello = JSON.parse(localStorage.getItem("dispensa_carrello") || "{}");
 let graficoMacro = null;
 
@@ -27,6 +28,15 @@ function mostraStato(testo, tipo = "info") {
 
 function formattaEuro(valore) {
   return valore.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+}
+
+function formattaPeso(grammi, unitaBase) {
+  const suffisso = unitaBase === "l" ? "ml" : "g";
+  if (grammi >= 1000) {
+    const kg = (grammi / 1000).toLocaleString("it-IT", { maximumFractionDigits: 2 });
+    return `${kg} ${unitaBase}`;
+  }
+  return `${Math.round(grammi)} ${suffisso}`;
 }
 
 async function caricaDati() {
@@ -85,28 +95,56 @@ function renderCatalogo() {
     return;
   }
 
-  grigliaEl.innerHTML = filtrati.map(a => `
-    <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
-      <div>
-        <span class="badge">${a.categoria}</span>
-        <h3 style="margin-top:0.5rem;">${a.nome}</h3>
-        <p style="margin:0; font-size:0.9rem; color:var(--colore-testo-tenue);">
-          <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${a.unita}</span> ·
-          <span class="mono">${Number(a.co2_kg).toFixed(2)} kg CO₂</span>
-        </p>
-        <p style="margin:0.35rem 0 0; font-size:0.82rem; color:var(--colore-testo-tenue);">
-          Stagione: ${a.stagione} · ${a.kcal_100g} kcal/100g
-        </p>
-      </div>
-      <button type="button" class="btn btn-primary btn-small" onclick="aggiungiAlCarrello(${a.id})">
-        + Aggiungi 0,5 ${a.unita}
-      </button>
-    </article>
-  `).join("");
+  grigliaEl.innerHTML = filtrati.map(a => {
+    const porzione = Number(a.porzione_g) || 100;
+    const suffisso = a.unita === "l" ? "ml" : "g";
+    return `
+      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
+        <div>
+          <span class="badge">${a.categoria}</span>
+          <h3 style="margin-top:0.5rem;">${a.nome}</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--colore-testo-tenue);">
+            <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${a.unita}</span> ·
+            <span class="mono">${Number(a.co2_kg).toFixed(2)} kg CO₂</span>
+          </p>
+          <p style="margin:0.35rem 0 0; font-size:0.82rem; color:var(--colore-testo-tenue);">
+            Stagione: ${a.stagione} · ${a.kcal_100g} kcal/100g
+          </p>
+        </div>
+
+        <div class="add-controls">
+          <div class="qty-row">
+            <label for="qty-${a.id}" class="sr-only">Quantità in ${suffisso} per ${a.nome}</label>
+            <input type="number" id="qty-${a.id}" class="qty-input mono" value="${porzione}" min="1" step="10" aria-label="Quantità in ${suffisso}">
+            <span class="qty-unit mono">${suffisso}</span>
+            <button type="button" class="btn btn-primary btn-small" onclick="aggiungiManuale(${a.id})">
+              Aggiungi
+            </button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" style="width:100%;" onclick="aggiungiGrammi(${a.id}, ${porzione})">
+            + 1 porzione (${porzione} ${suffisso})
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
-window.aggiungiAlCarrello = function(id) {
-  carrello[id] = Number(((carrello[id] || 0) + 0.5).toFixed(2));
+window.aggiungiManuale = function(id) {
+  const input = document.getElementById(`qty-${id}`);
+  if (!input) return;
+  const val = parseFloat(input.value);
+  if (isNaN(val) || val <= 0) {
+    input.focus();
+    return;
+  }
+  window.aggiungiGrammi(id, val);
+};
+
+window.aggiungiGrammi = function(id, grammi) {
+  const attuale = Number(carrello[id]) || 0;
+  // Gestisce eventuali vecchi valori piccoli in kg convertendoli al volo
+  carrello[id] = Math.round(attuale + grammi);
   localStorage.setItem("dispensa_carrello", JSON.stringify(carrello));
   aggiornaCarrello();
 };
@@ -137,21 +175,24 @@ function aggiornaCarrello() {
   listaCarrelloEl.innerHTML = ids.map(id => {
     const a = alimenti.find(item => item.id === id);
     if (!a) return "";
-    const qty = carrello[id];
-    const subCosto = qty * Number(a.prezzo_medio);
-    const subCo2 = qty * Number(a.co2_kg);
+    const grammi = Number(carrello[id]);
+    const kg = grammi / 1000;
+    const porzioni100g = grammi / 100;
+
+    const subCosto = kg * Number(a.prezzo_medio);
+    const subCo2 = kg * Number(a.co2_kg);
 
     totaleCosto += subCosto;
     totaleCo2 += subCo2;
-    totProt += qty * 10 * Number(a.proteine_100g);
-    totCarb += qty * 10 * Number(a.carboidrati_100g);
-    totGrassi += qty * 10 * Number(a.grassi_100g);
+    totProt += porzioni100g * Number(a.proteine_100g);
+    totCarb += porzioni100g * Number(a.carboidrati_100g);
+    totGrassi += porzioni100g * Number(a.grassi_100g);
 
     return `
       <li class="cart-item">
         <div>
           <strong>${a.nome}</strong><br>
-          <span class="mono" style="font-size:0.82rem; color:var(--colore-testo-tenue);">${qty} ${a.unita} · ${formattaEuro(subCosto)}</span>
+          <span class="mono" style="font-size:0.82rem; color:var(--colore-testo-tenue);">${formattaPeso(grammi, a.unita)} · ${formattaEuro(subCosto)}</span>
         </div>
         <button type="button" class="btn btn-secondary btn-small" onclick="rimuoviDalCarrello(${a.id})" aria-label="Rimuovi ${a.nome}">✕</button>
       </li>
@@ -216,7 +257,7 @@ function aggiornaRicette(idsNelCarrello) {
   }).filter(r => r.mancanti.length <= 1);
 
   if (valutate.length === 0) {
-    listaRicetteEl.innerHTML = `<p style="margin:0;">Nessuna ricetta pronta al momento. Prova ad aggiungere <strong>Olio EVO, pasta, riso o uova</strong>.</p>`;
+    listaRicetteEl.innerHTML = `<p style="margin:0;">Nessuna ricetta pronta al momento. Prova ad aggiungere verdure di base, uova, riso o legumi.</p>`;
     return;
   }
 
@@ -249,15 +290,17 @@ btnSvuota.addEventListener("click", () => {
 btnExportCsv.addEventListener("click", () => {
   const righe = Object.keys(carrello).map(Number).map(id => {
     const a = alimenti.find(item => item.id === id);
-    const qty = carrello[id];
+    if (!a) return null;
+    const grammi = Number(carrello[id]);
+    const kg = grammi / 1000;
     return {
       Alimento: a.nome,
       Categoria: a.categoria,
-      Quantita: `${qty} ${a.unita}`,
-      Costo_Euro: (qty * Number(a.prezzo_medio)).toFixed(2),
-      CO2_kg: (qty * Number(a.co2_kg)).toFixed(2)
+      Quantita: formattaPeso(grammi, a.unita),
+      Costo_Euro: (kg * Number(a.prezzo_medio)).toFixed(2),
+      CO2_kg: (kg * Number(a.co2_kg)).toFixed(2)
     };
-  });
+  }).filter(Boolean);
 
   if (righe.length === 0) return;
 
@@ -266,7 +309,7 @@ btnExportCsv.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "lista-spesa-dispensa-consapevole.csv";
+  link.download = "lista-spesa-dispensa.csv";
   link.click();
   URL.revokeObjectURL(url);
 });
