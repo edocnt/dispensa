@@ -158,6 +158,16 @@ const SINONIMI = {
   spezzatino: ["spezzatin"]
 };
 
+// Prodotti confezionati composti o snack aromatizzati: evitiamo di estrarre parole secondarie dal nome
+// (es. "hamburger vegetali ai piselli e mozzarella" NON deve matchare "mozzarella" per la Caprese)
+const PRODOTTI_COMPOSTI_O_SNACK = [
+  "hamburger", "burger", "cotolett", "polpett", "bastoncini", "nuggets",
+  "pizza", "piadina", "panino", "tramezzin", "lasagn", "cannellon",
+  "biscott", "merendin", "patatin", "chips", "snack", "cracker", "tarall",
+  "tè ", "the ", "succo", "bevanda", "bibita", "gelato", "torta", "dolce",
+  "caramell", "cioccolat", "crema spalmabile", "zuppa pronta", "minestrone"
+];
+
 const PAROLE_RICETTA_NON_VEG = [
   "macinato", "ragù", "polpette", "salsiccia", "salmone", "tonno", "cozze", "gamberi",
   "calamari", "orata", "merluzzo", "branzino", "alici", "sarde", "pollo",
@@ -171,7 +181,12 @@ function ricettaEVeg(r) {
   return r.vegetariana === true;
 }
 
-function trovaGruppi(testo, categorieTags = []) {
+function eProdottoCompostoOSnack(testo) {
+  const t = (testo || "").toLowerCase();
+  return PRODOTTI_COMPOSTI_O_SNACK.some(parola => t.includes(parola));
+}
+
+function trovaGruppi(testo, categorieTags = [], eConfezionato = false) {
   const t = (testo || "").toLowerCase();
   const trovati = new Set();
 
@@ -181,6 +196,12 @@ function trovaGruppi(testo, categorieTags = []) {
       const gruppo = TAG_OFF_TO_GRUPPO[tag];
       if (gruppo) trovati.add(gruppo);
     }
+  }
+
+  // Per i prodotti confezionati composti/snack usiamo SOLO i categories_tags ufficiali
+  // ed evitiamo il fallback testuale su parole secondarie come "mozzarella" o "limone"
+  if (eConfezionato && eProdottoCompostoOSnack(t)) {
+    return trovati;
   }
 
   // 2. Evita falsi positivi tipo "Patate comuni a pasta gialla" -> gruppo "pasta"
@@ -204,8 +225,8 @@ function matchaIngrediente(nomeIngrediente, itemCarrello) {
   const itemLow = (itemCarrello.nome || "").toLowerCase();
   if (itemCarrello.tipo === "fresco" && itemLow === ingLow) return true;
   if (itemCarrello.tipo === "fresco") return false;
-  const gruppiIng = trovaGruppi(ingLow);
-  const gruppiItem = trovaGruppi(itemLow, itemCarrello.categorie);
+  const gruppiIng = trovaGruppi(ingLow, [], false);
+  const gruppiItem = trovaGruppi(itemLow, itemCarrello.categorie, true);
   for (const g of gruppiIng) {
     if (gruppiItem.has(g)) return true;
   }
@@ -271,10 +292,10 @@ function renderPagina() {
       const mancantiNomi = richiestiNomi.filter(nomeIng => !carrello.some(item => matchaIngrediente(nomeIng, item)));
 
       // Match diretto sui confezionati anche tramite titolo e descrizione ricetta
-      const gruppiRicetta = trovaGruppi(`${r.titolo || ""} ${r.descrizione || ""}`);
+      const gruppiRicetta = trovaGruppi(`${r.titolo || ""} ${r.descrizione || ""}`, [], false);
       const matchConfezionati = [];
       for (const item of confezionati) {
-        const gruppiItem = trovaGruppi(item.nome, item.categorie);
+        const gruppiItem = trovaGruppi(item.nome, item.categorie, true);
         for (const g of gruppiItem) {
           if (gruppiRicetta.has(g)) {
             if (!matchConfezionati.includes(item.nome)) matchConfezionati.push(item.nome);

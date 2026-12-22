@@ -303,14 +303,14 @@ grigliaAlimentiEl.addEventListener("click", e => {
   flashAggiunto(btn);
 });
 
-// === CONFEZIONATI (OPEN FOOD FACTS) ===
+// === CONFEZIONATI (OPEN FOOD FACTS CON TIMEOUT, RETRY E FALLBACK) ===
 function impostaStatoPulsantiApi(disabilitati, testo = "Cerca prodotto") {
   btnApiCerca.disabled = disabilitati;
   btnApiCerca.textContent = testo;
   presetBtns.forEach(b => (b.disabled = disabilitati));
 }
 
-function avviaCooldown(secondi = 3) {
+function avviaCooldown(secondi = 2) {
   if (cooldownTimer) clearInterval(cooldownTimer);
   let rimasti = secondi;
   impostaStatoPulsantiApi(true, `Attendi ${rimasti}s…`);
@@ -324,6 +324,38 @@ function avviaCooldown(secondi = 3) {
       impostaStatoPulsantiApi(true, `Attendi ${rimasti}s…`);
     }
   }, 1000);
+}
+
+async function fetchConTimeout(url, timeoutMs = 9000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+async function fetchOpenFoodConRetry(urls) {
+  let ultimoErrore = null;
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = await fetchConTimeout(urls[i], 9000);
+      if (res.status === 429) {
+        return { rateLimited: true };
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      return { ok: true, json };
+    } catch (err) {
+      ultimoErrore = err;
+      // Breve pausa prima del tentativo successivo su fallback
+      if (i < urls.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 650));
+      }
+    }
+  }
+  throw ultimoErrore || new Error("Errore di connessione");
 }
 
 function renderRisultatiApi(prodotti, queryLabel) {
@@ -399,6 +431,7 @@ risultatiApiEl.addEventListener("click", e => {
       code: p.code,
       nome,
       marca,
+      categorie: Array.isArray(p.categories_tags) ? p.categories_tags : [],
       unitaBase,
       stepG: 50,
       grammi: qty,
@@ -420,7 +453,7 @@ async function eseguiRicercaApi(rawQuery) {
   if (!query || ricercaInCorso) return;
 
   const isBarcode = eCodiceABarre(query);
-  const cacheKey = isBarcode ? `off_bc_${query}` : `off_q_${query.toLowerCase()}`;
+  const cacheKey = isBarcode ? `off_bc_v2_${query}` : `off_q_v2_${query.toLowerCase()}`;
   const cached = sessionStorage.getItem(cacheKey);
 
   risultatiApiEl.innerHTML = "";
@@ -434,19 +467,24 @@ async function eseguiRicercaApi(rawQuery) {
   mostraStato(statoApiEl, `Ricerca di "${query}" su Open Food Facts…`, "info");
 
   try {
-    const campi = "code,product_name,product_name_it,brands,quantity,categories,nutriscore_grade,image_front_small_url,nutriments";
-    const url = isBarcode
-      ? `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(query)}.json`
-      : `https://it.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=6&fields=${campi}`;
+    const campi = "code,product_name,product_name_it,brands,quantity,categories,categories_tags,nutriscore_grade,image_front_small_url,nutriments";
+    const urls = isBarcode
+      ? [
+          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(query)}.json`,
+          `https://it.openfoodfacts.org/api/v2/product/${encodeURIComponent(query)}.json`
+        ]
+      : [
+          `https://it.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=6&fields=${campi}`,
+          `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=6&fields=${campi}`
+        ];
 
-    const res = await fetch(url);
-    if (res.status === 429) {
+    const esito = await fetchOpenFoodConRetry(urls);
+    if (esito.rateLimited) {
       mostraStato(statoApiEl, "Troppe ricerche ravvicinate: attendi qualche secondo prima di riprovare.", "warn");
       return;
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const json = await res.json();
+    const json = esito.json;
     const trovati = isBarcode
       ? (json.status === 1 && json.product ? [json.product] : [])
       : (json.products || []).filter(p => p.code && (p.product_name_it || p.product_name));
@@ -460,10 +498,10 @@ async function eseguiRicercaApi(rawQuery) {
     renderRisultatiApi(trovati, query);
   } catch (err) {
     console.error(err);
-    mostraStato(statoApiEl, "Il servizio Open Food Facts non risponde al momento. Riprova più tardi.", "errore");
+    mostraStato(statoApiEl, "Il servizio Open Food Facts non risponde al momento. Riprova tra qualche secondo.", "errore");
   } finally {
     ricercaInCorso = false;
-    avviaCooldown(3);
+    avviaCooldown(2);
   }
 }
 
@@ -506,7 +544,7 @@ function renderCarrello() {
   kpiProdottiSubEl.textContent = carrello.length === 0 ? "carrello vuoto" : `${nFreschi} freschi · ${nConf} conf.`;
 
   if (carrello.length === 0) {
-    listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.88rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
+    listaCarrelloEl.innerHTML = `<li style="color:var(--ink-muted); font-size:0.86rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
     kpiCostoEl.textContent = "0,00 €";
     kpiCostoSubEl.textContent = "0,00 € a persona";
     trafficBoxEl.setAttribute("data-level", "none");
@@ -640,38 +678,42 @@ function aggiornaGrafico(prot, carb, grassi) {
 }
 
 // === COPIA LISTA FORMATTATA (NOTE / WHATSAPP) ===
-btnCopiaLista.addEventListener("click", async () => {
-  if (carrello.length === 0) return;
-  let totCosto = 0;
-  const righe = carrello.map(item => {
-    const emoji = emojiPerProdotto(item);
-    const peso = formattaPeso(item.grammi, item.unitaBase);
-    const costo = item.prezzoKg !== null && item.prezzoKg !== undefined
-      ? ` (~${formattaEuro((item.grammi / 1000) * Number(item.prezzoKg))})`
-      : "";
-    if (item.prezzoKg !== null && item.prezzoKg !== undefined) {
-      totCosto += (item.grammi / 1000) * Number(item.prezzoKg);
+if (btnCopiaLista) {
+  btnCopiaLista.addEventListener("click", async () => {
+    if (carrello.length === 0) return;
+    let totCosto = 0;
+    const righe = carrello.map(item => {
+      const emoji = emojiPerProdotto(item);
+      const peso = formattaPeso(item.grammi, item.unitaBase);
+      const costo = item.prezzoKg !== null && item.prezzoKg !== undefined
+        ? ` (~${formattaEuro((item.grammi / 1000) * Number(item.prezzoKg))})`
+        : "";
+      if (item.prezzoKg !== null && item.prezzoKg !== undefined) {
+        totCosto += (item.grammi / 1000) * Number(item.prezzoKg);
+      }
+      return `${emoji} **${item.nome}** — ${peso}${costo}`;
+    });
+
+    const testo = [
+      `🛒 LISTA DELLA SPESA (Dispensa — per ${numPersone} ${numPersone === 1 ? "persona" : "persone"})`,
+      "",
+      ...righe,
+      "",
+      `💰 Totale stimato freschi: ${formattaEuro(totCosto)}`
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(testo);
+      if (statoCopiaEl) {
+        statoCopiaEl.textContent = "Lista copiata negli appunti! Incollala in Note o WhatsApp.";
+        statoCopiaEl.style.display = "block";
+        setTimeout(() => { statoCopiaEl.style.display = "none"; }, 3000);
+      }
+    } catch {
+      prompt("Copia la lista da qui:", testo);
     }
-    return `${emoji} **${item.nome}** — ${peso}${costo}`;
   });
-
-  const testo = [
-    `🛒 LISTA DELLA SPESA (Dispensa — per ${numPersone} ${numPersone === 1 ? "persona" : "persone"})`,
-    "",
-    ...righe,
-    "",
-    `💰 Totale stimato freschi: ${formattaEuro(totCosto)}`
-  ].join("\n");
-
-  try {
-    await navigator.clipboard.writeText(testo);
-    statoCopiaEl.textContent = "Lista copiata negli appunti! Incollala in Note o WhatsApp.";
-    statoCopiaEl.style.display = "block";
-    setTimeout(() => { statoCopiaEl.style.display = "none"; }, 3000);
-  } catch {
-    prompt("Copia la lista da qui:", testo);
-  }
-});
+}
 
 // === EVENTI ===
 filtroRicercaEl.addEventListener("input", renderFreschi);
@@ -718,5 +760,3 @@ btnExportCsv.addEventListener("click", () => {
 
 caricaAlimenti();
 renderCarrello();
-// Quando costruisci l'oggetto prodotto da passare a aggiungiAlCarrello(...)
-categorie: Array.isArray(prodotto.categories_tags) ? prodotto.categories_tags : []
