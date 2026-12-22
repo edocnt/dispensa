@@ -28,26 +28,35 @@
 
   <main id="contenuto" class="container">
     <h1>Verifica prodotto confezionato</h1>
-    <p class="lead">Inserisci un codice a barre reale oppure usa uno degli esempi per leggere Nutri-Score, allergeni e valori nutrizionali in tempo reale.</p>
+    <p class="lead">
+      Cerca un prodotto del supermercato <strong>scrivendone il nome</strong> (es. <em>spaghetti barilla</em>, <em>yogurt greco</em>)
+      oppure <strong>inserendo il codice a barre (EAN)</strong>. Riconosce automaticamente quale metodo stai usando.
+    </p>
 
     <section class="card" style="margin-bottom: 1.5rem;">
-      <form id="form-barcode" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end;">
-        <div style="flex: 1 1 240px;">
-          <label for="input-barcode" style="font-size:0.85rem; font-weight:600;">Codice a barre (EAN-13)</label>
-          <input type="text" id="input-barcode" placeholder="Es. 8076800195057" inputmode="numeric" required>
+      <form id="form-ricerca-prodotto" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end;">
+        <div style="flex: 1 1 280px;">
+          <label for="input-ricerca" style="font-size:0.85rem; font-weight:600;">Nome del prodotto oppure codice a barre</label>
+          <input type="text" id="input-ricerca" placeholder="Es. biscotti gocciole oppure 8076800195057" required>
         </div>
         <button type="submit" class="btn btn-primary">Cerca prodotto</button>
       </form>
 
       <div style="margin-top: 1rem; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-        <span style="font-size:0.85rem; font-weight:600; color:var(--colore-testo-tenue);">Prova con:</span>
-        <button type="button" class="btn btn-secondary btn-small preset-btn" data-code="8076800195057">Spaghetti Barilla n.5</button>
-        <button type="button" class="btn btn-secondary btn-small preset-btn" data-code="3017620422003">Nutella</button>
-        <button type="button" class="btn btn-secondary btn-small preset-btn" data-code="8000500310427">Biscotti Mulino Bianco</button>
+        <span style="font-size:0.85rem; font-weight:600; color:var(--colore-testo-tenue);">Prova veloce:</span>
+        <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="spaghetti barilla">Nome: Spaghetti Barilla</button>
+        <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="yogurt greco">Nome: Yogurt greco</button>
+        <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="8076800195057">Codice: 8076800195057</button>
+        <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="3017620422003">Codice: Nutella</button>
       </div>
     </section>
 
     <div id="stato-verifica" class="status-box" role="status" aria-live="polite" style="display:none;"></div>
+
+    <!-- Lista risultati quando si cerca per nome -->
+    <section id="risultati-lista" aria-label="Risultati della ricerca per nome" style="margin-bottom: 1.5rem;"></section>
+
+    <!-- Scheda approfondita del singolo prodotto -->
     <section id="risultato-prodotto" aria-live="polite"></section>
 
     <p style="font-size:0.85rem; color:var(--colore-testo-tenue); margin-top:2rem;">
