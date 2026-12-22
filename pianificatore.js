@@ -1,4 +1,3 @@
-// === RIFERIMENTI DOM ===
 const tabFreschi = document.getElementById("tab-freschi");
 const tabConfezionati = document.getElementById("tab-confezionati");
 const panelFreschi = document.getElementById("panel-freschi");
@@ -8,6 +7,7 @@ const statoFreschiEl = document.getElementById("stato-freschi");
 const grigliaAlimentiEl = document.getElementById("griglia-alimenti");
 const filtroRicercaEl = document.getElementById("filtro-ricerca");
 const filtroCategoriaEl = document.getElementById("filtro-categoria");
+const filtroVegEl = document.getElementById("filtro-veg");
 
 const formApiEl = document.getElementById("form-ricerca-prodotto");
 const inputApiEl = document.getElementById("input-api-ricerca");
@@ -16,6 +16,8 @@ const presetBtns = document.querySelectorAll(".preset-btn");
 const statoApiEl = document.getElementById("stato-api");
 const risultatiApiEl = document.getElementById("risultati-api");
 
+const cartDetailsEl = document.getElementById("cart-details");
+const cartToggleBtn = document.getElementById("cart-toggle-btn");
 const listaCarrelloEl = document.getElementById("lista-carrello");
 const budgetMaxEl = document.getElementById("budget-max");
 const kpiCostoEl = document.getElementById("kpi-costo");
@@ -29,6 +31,15 @@ let carrello = window.leggiCarrello();
 let graficoMacro = null;
 let ricercaInCorso = false;
 let cooldownTimer = null;
+let ultimiProdottiApi = [];
+
+// === ACCORDION CARRELLO SU MOBILE ===
+cartToggleBtn.addEventListener("click", () => {
+  const chiuso = cartDetailsEl.getAttribute("data-collapsed") === "true";
+  cartDetailsEl.setAttribute("data-collapsed", String(!chiuso));
+  cartToggleBtn.setAttribute("aria-expanded", String(chiuso));
+  cartToggleBtn.textContent = chiuso ? "Chiudi ▴" : "Dettagli ▾";
+});
 
 // === TABS ===
 function attivaTab(quale) {
@@ -99,7 +110,7 @@ function creaBadgeBrand(marca) {
   `;
 }
 
-// === CARICAMENTO FRESCHI (SUPABASE) ===
+// === FRESCHI (SUPABASE) ===
 async function caricaAlimenti() {
   try {
     const { data, error } = await window.db.from("alimenti").select("*").order("nome");
@@ -130,7 +141,14 @@ async function caricaAlimenti() {
 function renderFreschi() {
   const query = filtroRicercaEl.value.trim().toLowerCase();
   const cat = filtroCategoriaEl.value;
-  const filtrati = alimenti.filter(a => (cat === "Tutte" || a.categoria === cat) && a.nome.toLowerCase().includes(query));
+  const soloVeg = filtroVegEl.checked;
+
+  const filtrati = alimenti.filter(a => {
+    const okCat = cat === "Tutte" || a.categoria === cat;
+    const okTesto = a.nome.toLowerCase().includes(query);
+    const okVeg = !soloVeg || a.vegetariano === true;
+    return okCat && okTesto && okVeg;
+  });
 
   if (filtrati.length === 0) {
     grigliaAlimentiEl.innerHTML = `<p style="color:var(--colore-testo-tenue);">Nessun alimento trovato con questi filtri.</p>`;
@@ -141,15 +159,18 @@ function renderFreschi() {
     const porzione = Number(a.porzione_g) || 100;
     const suffisso = a.unita === "l" ? "ml" : "g";
     return `
-      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.8rem;">
+      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
         <div>
-          <span class="badge">${a.categoria}</span>
+          <div style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center;">
+            <span class="badge">${a.categoria}</span>
+            ${a.vegetariano ? `<span class="badge badge-green">Veg</span>` : ""}
+          </div>
           <h3 style="margin-top:0.45rem;">${a.nome}</h3>
-          <p style="margin:0; font-size:0.88rem; color:var(--colore-testo-tenue);">
+          <p style="margin:0; font-size:0.86rem; color:var(--colore-testo-tenue);">
             <span class="mono"><strong>${formattaEuro(Number(a.prezzo_medio))}</strong>/${a.unita}</span> ·
             <span class="mono">${Number(a.co2_kg).toFixed(2)} kg CO₂</span>
           </p>
-          <p style="margin:0.25rem 0 0; font-size:0.8rem; color:var(--colore-testo-tenue);">
+          <p style="margin:0.2rem 0 0; font-size:0.78rem; color:var(--colore-testo-tenue);">
             ${a.stagione} · ${a.kcal_100g} kcal/100${suffisso}
           </p>
         </div>
@@ -208,7 +229,7 @@ window.aggiungiFresco = function (id, usaPorzione) {
   renderCarrello();
 };
 
-// === RICERCA CONFEZIONATI (OPEN FOOD FACTS) ===
+// === CONFEZIONATI (OPEN FOOD FACTS) ===
 function impostaStatoPulsantiApi(disabilitati, testo = "Cerca prodotto") {
   btnApiCerca.disabled = disabilitati;
   btnApiCerca.textContent = testo;
@@ -231,8 +252,6 @@ function avviaCooldown(secondi = 3) {
   }, 1000);
 }
 
-let ultimiProdottiApi = [];
-
 function renderRisultatiApi(prodotti, queryLabel) {
   ultimiProdottiApi = prodotti;
   mostraStato(statoApiEl, `Trovati ${prodotti.length} prodotti per "${queryLabel}". Inserisci i grammi e aggiungili al carrello.`, "ok");
@@ -247,7 +266,7 @@ function renderRisultatiApi(prodotti, queryLabel) {
     const img = p.image_front_small_url || "";
 
     return `
-      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.8rem;">
+      <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
         <div>
           ${creaBadgeBrand(marca)}
           ${img ? `<img src="${img}" alt="Confezione di ${nome}" style="max-height:95px; margin:0.65rem auto; border-radius:8px; object-fit:contain;">` : ""}
@@ -256,7 +275,7 @@ function renderRisultatiApi(prodotti, queryLabel) {
             <span class="badge">Per 100 ${suffisso}</span>
           </div>
           <h3 style="margin-top:0.45rem;">${nome}</h3>
-          <p style="margin:0; font-size:0.83rem; color:var(--colore-testo-tenue);">
+          <p style="margin:0; font-size:0.82rem; color:var(--colore-testo-tenue);">
             ${kcal !== undefined ? `${Math.round(kcal)} kcal/100${suffisso}` : "Energia N.D."}
             ${p.quantity ? ` · ${p.quantity}` : ""}
           </p>
@@ -367,7 +386,7 @@ async function eseguiRicercaApi(rawQuery) {
   }
 }
 
-// === CARRELLO UNICO + GRAFICO ===
+// === CARRELLO ===
 window.rimuoviItem = function (chiave) {
   carrello = carrello.filter(i => i.chiave !== chiave);
   window.salvaCarrello(carrello);
@@ -376,7 +395,7 @@ window.rimuoviItem = function (chiave) {
 
 function renderCarrello() {
   if (carrello.length === 0) {
-    listaCarrelloEl.innerHTML = `<li style="color:var(--colore-testo-tenue); font-size:0.92rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
+    listaCarrelloEl.innerHTML = `<li style="color:var(--colore-testo-tenue); font-size:0.9rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>`;
     kpiCostoEl.textContent = "0,00 €";
     kpiCo2El.textContent = "0,00 kg";
     statoBudgetEl.style.display = "none";
@@ -404,7 +423,7 @@ function renderCarrello() {
       <li class="cart-item">
         <div>
           <strong>${item.nome}</strong><br>
-          <span class="mono" style="font-size:0.8rem; color:var(--colore-testo-tenue);">${formattaPeso(item.grammi, item.unitaBase)} · ${etichettaSub}</span>
+          <span class="mono" style="font-size:0.78rem; color:var(--colore-testo-tenue);">${formattaPeso(item.grammi, item.unitaBase)} · ${etichettaSub}</span>
         </div>
         <button type="button" class="btn btn-secondary btn-small" onclick="rimuoviItem('${item.chiave}')" aria-label="Rimuovi ${item.nome}">✕</button>
       </li>
@@ -454,9 +473,9 @@ function aggiornaGrafico(prot, carb, grassi) {
   });
 }
 
-// === EVENTI ===
 filtroRicercaEl.addEventListener("input", renderFreschi);
 filtroCategoriaEl.addEventListener("change", renderFreschi);
+filtroVegEl.addEventListener("change", renderFreschi);
 budgetMaxEl.addEventListener("input", renderCarrello);
 
 formApiEl.addEventListener("submit", e => {

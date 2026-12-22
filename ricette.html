@@ -27,21 +27,25 @@
 
   <main id="contenuto" class="container">
     <h1>Idee in cucina</h1>
-    <p class="lead">Incrociamo gli alimenti freschi e i prodotti confezionati del tuo carrello per mostrarti subito cosa puoi preparare e quanto tempo serve.</p>
+    <p class="lead">Incrociamo gli alimenti freschi e i prodotti confezionati del tuo carrello per mostrarti cosa puoi preparare e quanto tempo serve circa.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
     </div>
 
-    <div id="riepilogo-dispensa" class="card" style="margin-bottom: 1.5rem;" hidden>
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
-        <p id="testo-riepilogo" style="margin:0;"></p>
+    <div class="card" style="margin-bottom: 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
+      <p id="testo-riepilogo" style="margin:0; font-size:0.95rem;"></p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:center;">
+        <label class="check-pill" for="filtro-ricette-veg">
+          <input type="checkbox" id="filtro-ricette-veg">
+          Solo vegetariane
+        </label>
         <a href="pianificatore.html" class="btn btn-secondary btn-small">Modifica spesa</a>
       </div>
     </div>
 
     <section aria-labelledby="titolo-pronte" style="margin-bottom: 2rem;">
-      <h2 id="titolo-pronte">Pronte con quello che hai (o manca 1 ingrediente)</h2>
+      <h2 id="titolo-pronte">Pronte con quello che hai (o quasi)</h2>
       <div id="griglia-ricette-compatibili" class="grid-3"></div>
     </section>
 

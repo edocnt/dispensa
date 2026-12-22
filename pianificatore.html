@@ -30,55 +30,59 @@
     <p class="lead">Scegli alimenti freschi o cerca prodotti confezionati per nome o codice a barre: vanno tutti nello stesso carrello.</p>
 
     <div class="planner-layout">
-      <!-- COLONNA SINISTRA: CATALOGO UNIFICATO -->
+      <!-- CATALOGO UNIFICATO -->
       <section aria-label="Catalogo prodotti">
         <div class="tabs-bar" role="tablist" aria-label="Tipo di prodotto">
           <button type="button" class="tab-btn" id="tab-freschi" role="tab" aria-selected="true" aria-controls="panel-freschi">
             Freschi e sfusi
           </button>
           <button type="button" class="tab-btn" id="tab-confezionati" role="tab" aria-selected="false" aria-controls="panel-confezionati">
-            Confezionati (nome / barcode)
+            Confezionati (nome o codice a barre)
           </button>
         </div>
 
-        <!-- PANEL 1: FRESCHI DA SUPABASE -->
+        <!-- PANEL 1: FRESCHI -->
         <div id="panel-freschi" role="tabpanel" aria-labelledby="tab-freschi">
           <div id="stato-freschi" class="status-box" role="status" aria-live="polite">
             Caricamento del catalogo alimenti…
           </div>
 
           <div class="filters-bar">
-            <div>
-              <label for="filtro-ricerca" style="font-size:0.85rem; font-weight:600;">Cerca alimento fresco</label>
+            <div class="filter-group">
+              <label for="filtro-ricerca">Cerca alimento</label>
               <input type="text" id="filtro-ricerca" placeholder="Es. zucchine, pollo, mele…">
             </div>
-            <div>
-              <label for="filtro-categoria" style="font-size:0.85rem; font-weight:600;">Reparto</label>
+            <div class="filter-group">
+              <label for="filtro-categoria">Reparto</label>
               <select id="filtro-categoria">
                 <option value="Tutte">Tutti i reparti</option>
               </select>
             </div>
+            <label class="check-pill" for="filtro-veg">
+              <input type="checkbox" id="filtro-veg">
+              Solo vegetariano
+            </label>
           </div>
 
           <div id="griglia-alimenti" class="grid-2"></div>
         </div>
 
-        <!-- PANEL 2: CONFEZIONATI DA OPEN FOOD FACTS -->
+        <!-- PANEL 2: CONFEZIONATI -->
         <div id="panel-confezionati" role="tabpanel" aria-labelledby="tab-confezionati" hidden>
-          <div class="card" style="margin-bottom: 1.25rem;">
+          <div class="card" style="margin-bottom: 1.15rem;">
             <form id="form-ricerca-prodotto" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end;">
               <div style="flex: 1 1 240px;">
-                <label for="input-api-ricerca" style="font-size:0.85rem; font-weight:600;">Nome del prodotto oppure codice a barre</label>
+                <label for="input-api-ricerca" style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:0.28rem;">Nome del prodotto oppure codice a barre</label>
                 <input type="text" id="input-api-ricerca" placeholder="Es. spaghetti barilla oppure 8076800195057" required>
               </div>
-              <button type="submit" id="btn-api-cerca" class="btn btn-primary">Cerca prodotto</button>
+              <button type="submit" id="btn-api-cerca" class="btn btn-primary" style="height:44px;">Cerca prodotto</button>
             </form>
 
-            <div style="margin-top: 0.9rem; display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+            <div style="margin-top: 0.85rem; display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
               <span style="font-size:0.82rem; font-weight:600; color:var(--colore-testo-tenue);">Prova veloce:</span>
               <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="spaghetti barilla">Spaghetti Barilla</button>
               <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="yogurt greco">Yogurt greco</button>
-              <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="8076800195057">8076800195057</button>
+              <button type="button" class="btn btn-secondary btn-small preset-btn" data-query="8076800195057">Codice: 8076800195057</button>
             </div>
           </div>
 
@@ -91,16 +95,18 @@
         </div>
       </section>
 
-      <!-- COLONNA DESTRA: CARRELLO UNICO -->
-      <aside class="sticky-sidebar" aria-labelledby="titolo-carrello">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
-            <h2 id="titolo-carrello" style="margin:0;">Il tuo carrello</h2>
-            <a href="ricette.html" class="btn btn-secondary btn-small">Vedi ricette →</a>
+      <!-- RIEPILOGO CARRELLO (in alto su mobile, collassabile) -->
+      <aside class="cart-sidebar" aria-labelledby="titolo-carrello">
+        <div class="card cart-details" id="cart-details" data-collapsed="true">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <h2 id="titolo-carrello" style="margin:0; font-size:1.25rem;">Il tuo carrello</h2>
+            <div style="display:flex; gap:0.4rem; align-items:center;">
+              <button type="button" id="cart-toggle-btn" class="btn btn-secondary btn-small cart-toggle-btn" aria-expanded="false">
+                Dettagli ▾
+              </button>
+              <a href="ricette.html" class="btn btn-primary btn-small">Ricette →</a>
+            </div>
           </div>
-
-          <label for="budget-max" style="font-size:0.85rem; font-weight:600;">Budget massimo freschi (€)</label>
-          <input type="number" id="budget-max" value="25" min="1" step="1" style="margin-top:0.25rem;">
 
           <div class="kpi-row">
             <div class="kpi-item">
@@ -113,22 +119,27 @@
             </div>
           </div>
 
-          <div id="stato-budget" class="status-box status-ok" style="display:none; margin-bottom:0.9rem;"></div>
+          <div class="cart-body">
+            <label for="budget-max" style="display:block; font-size:0.84rem; font-weight:600; margin-bottom:0.28rem;">Budget massimo freschi (€)</label>
+            <input type="number" id="budget-max" value="25" min="1" step="1" style="margin-bottom:0.75rem;">
 
-          <ul id="lista-carrello" class="cart-list">
-            <li style="color: var(--colore-testo-tenue); font-size:0.92rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>
-          </ul>
+            <div id="stato-budget" class="status-box status-ok" style="display:none; margin-bottom:0.8rem;"></div>
 
-          <div class="chart-wrapper">
-            <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti totali del carrello" role="img"></canvas>
-          </div>
-          <p style="margin:0 0 0.85rem; font-size:0.78rem; color:var(--colore-testo-tenue); text-align:center;">
-            Il grafico somma proteine, carboidrati e grassi di tutti i prodotti nel carrello (freschi + confezionati).
-          </p>
+            <ul id="lista-carrello" class="cart-list">
+              <li style="color: var(--colore-testo-tenue); font-size:0.9rem;">Il carrello è vuoto. Aggiungi alimenti freschi o confezionati.</li>
+            </ul>
 
-          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-            <button type="button" id="btn-export-csv" class="btn btn-primary btn-small">Esporta CSV</button>
-            <button type="button" id="btn-svuota" class="btn btn-secondary btn-small">Svuota</button>
+            <div class="chart-wrapper">
+              <canvas id="grafico-macro" aria-label="Grafico dei macro-nutrienti totali del carrello" role="img"></canvas>
+            </div>
+            <p style="margin:0 0 0.75rem; font-size:0.78rem; color:var(--colore-testo-tenue); text-align:center;">
+              Somma di proteine, carboidrati e grassi (freschi + confezionati).
+            </p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <button type="button" id="btn-export-csv" class="btn btn-primary btn-small">Esporta CSV</button>
+              <button type="button" id="btn-svuota" class="btn btn-secondary btn-small">Svuota</button>
+            </div>
           </div>
         </div>
       </aside>

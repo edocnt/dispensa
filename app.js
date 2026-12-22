@@ -3,7 +3,6 @@ const SUPABASE_KEY = "sb_publishable_EpJEd-9wzdlFJ5Ew_R2nMw_cAS-sELP";
 
 window.db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// Gestione carrello unico condiviso tra tutte le pagine (array di oggetti)
 const CHIAVE_CARRELLO = "dispensa_carrello_v2";
 
 window.leggiCarrello = function () {
