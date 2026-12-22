@@ -1,8 +1,13 @@
 const formEl = document.getElementById("form-ricerca-prodotto");
 const inputEl = document.getElementById("input-ricerca");
+const submitBtn = formEl.querySelector('button[type="submit"]');
+const presetBtns = document.querySelectorAll(".preset-btn");
 const statoEl = document.getElementById("stato-verifica");
 const listaEl = document.getElementById("risultati-lista");
 const risultatoEl = document.getElementById("risultato-prodotto");
+
+let ricercaInCorso = false;
+let cooldownTimer = null;
 
 function impostaStato(msg, tipo = "info") {
   statoEl.textContent = msg;
@@ -10,6 +15,31 @@ function impostaStato(msg, tipo = "info") {
   if (tipo === "errore") statoEl.classList.add("status-error");
   if (tipo === "ok") statoEl.classList.add("status-ok");
   statoEl.style.display = "block";
+}
+
+function impostaPulsantiDisabilitati(stato, testoBtn = "Cerca prodotto") {
+  submitBtn.disabled = stato;
+  submitBtn.textContent = testoBtn;
+  presetBtns.forEach(btn => {
+    btn.disabled = stato;
+  });
+}
+
+function avviaCooldown(secondi = 3) {
+  if (cooldownTimer) clearInterval(cooldownTimer);
+  let rimasti = secondi;
+  impostaPulsantiDisabilitati(true, `Attendi ${rimasti}s…`);
+
+  cooldownTimer = setInterval(() => {
+    rimasti -= 1;
+    if (rimasti <= 0) {
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+      impostaPulsantiDisabilitati(false, "Cerca prodotto");
+    } else {
+      impostaPulsantiDisabilitati(true, `Attendi ${rimasti}s…`);
+    }
+  }, 1000);
 }
 
 function eCodiceABarre(testo) {
@@ -20,7 +50,14 @@ function rilevaUnita(prodotto) {
   const q = (prodotto.quantity || "").toLowerCase();
   const serving = (prodotto.serving_size || "").toLowerCase();
   const cats = (prodotto.categories || "").toLowerCase();
-  if (/\b(ml|cl|l|litri|litro)\b/.test(q) || /\b(ml|cl|l)\b/.test(serving) || cats.includes("bevand") || cats.includes("latte") || cats.includes("succo") || cats.includes("olio")) {
+  if (
+    /\b(ml|cl|l|litri|litro)\b/.test(q) ||
+    /\b(ml|cl|l)\b/.test(serving) ||
+    cats.includes("bevand") ||
+    cats.includes("latte") ||
+    cats.includes("succo") ||
+    cats.includes("olio")
+  ) {
     return "100 ml";
   }
   return "100 g";
@@ -53,6 +90,37 @@ function descriviNova(nova) {
   return mappa[nova] || "NOVA: N.D.";
 }
 
+function estraiInizialiBrand(marca) {
+  if (!marca || marca === "Marca N.D." || marca === "Marca non specificata") return "?";
+  const primaMarca = marca.split(",")[0].trim();
+  const parole = primaMarca.split(/\s+/).filter(Boolean);
+  if (parole.length >= 2) {
+    return (parole[0][0] + parole[1][0]).toUpperCase();
+  }
+  return primaMarca.slice(0, 2).toUpperCase();
+}
+
+function coloreDaTesto(testo) {
+  const palette = ["#1f5c43", "#d96b27", "#2b5b84", "#6b4c7a", "#8c3b2b", "#3a6b5c"];
+  let hash = 0;
+  for (let i = 0; i < testo.length; i++) {
+    hash = testo.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return palette[Math.abs(hash) % palette.length];
+}
+
+function creaBadgeBrand(marca) {
+  const nomePulito = (marca || "Marca non specificata").split(",")[0].trim();
+  const iniziali = estraiInizialiBrand(nomePulito);
+  const colore = coloreDaTesto(nomePulito);
+  return `
+    <div class="brand-pill">
+      <span class="brand-monogram" style="background-color:${colore};" aria-hidden="true">${iniziali}</span>
+      <span class="brand-name">${nomePulito}</span>
+    </div>
+  `;
+}
+
 function renderSchedaProdotto(p, barcode) {
   const nome = p.product_name_it || p.product_name || "Nome non disponibile";
   const marca = p.brands || "Marca non specificata";
@@ -77,6 +145,9 @@ function renderSchedaProdotto(p, barcode) {
             : `<p style="color:var(--colore-testo-tenue); padding:2rem; background:var(--colore-sfondo); border-radius:10px;">Immagine non disponibile</p>`}
         </div>
         <div>
+          <div style="margin-bottom:0.75rem;">
+            ${creaBadgeBrand(marca)}
+          </div>
           <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.65rem;">
             <span class="badge badge-green">Nutri-Score: ${nutriscore}</span>
             <span class="badge">Eco-Score: ${ecoscore}</span>
@@ -84,7 +155,7 @@ function renderSchedaProdotto(p, barcode) {
           </div>
           <h2 style="margin-bottom:0.35rem;">${nome}</h2>
           <p style="margin:0 0 0.75rem; color:var(--colore-testo-tenue);">
-            Marca: <strong>${marca}</strong> · Formato: <strong>${quantita}</strong> · Codice: <span class="mono">${barcode}</span>
+            Formato: <strong>${quantita}</strong> · Codice: <span class="mono">${barcode}</span>
           </p>
           <p style="margin:0; font-size:0.9rem;">
             <a href="https://it.openfoodfacts.org/product/${encodeURIComponent(barcode)}" target="_blank" rel="noopener noreferrer" style="color:var(--colore-primario); font-weight:600;">
@@ -124,14 +195,64 @@ function renderSchedaProdotto(p, barcode) {
   `;
 }
 
+function renderListaProdotti(prodotti, nomeQuery) {
+  impostaStato(`Trovati ${prodotti.length} prodotti per "${nomeQuery}". Clicca su un risultato per aprire la scheda dettagliata.`, "ok");
+
+  listaEl.innerHTML = `
+    <div class="grid-3">
+      ${prodotti.map(p => {
+        const nome = p.product_name_it || p.product_name;
+        const marca = p.brands || "Marca N.D.";
+        const nutri = p.nutriscore_grade ? p.nutriscore_grade.toUpperCase() : "N.D.";
+        const thumb = p.image_front_small_url || "";
+        return `
+          <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.85rem;">
+            <div>
+              ${creaBadgeBrand(marca)}
+              ${thumb
+                ? `<div style="margin:0.75rem 0; text-align:center;">
+                     <img src="${thumb}" alt="Confezione di ${nome}" style="max-height:110px; margin-inline:auto; border-radius:8px; object-fit:contain;">
+                   </div>`
+                : ""}
+              <span class="badge badge-green">Nutri-Score: ${nutri}</span>
+              <h3 style="margin-top:0.5rem; margin-bottom:0.25rem;">${nome}</h3>
+              ${p.quantity ? `<p style="margin:0; font-size:0.85rem; color:var(--colore-testo-tenue);">Formato: ${p.quantity}</p>` : ""}
+            </div>
+            <button type="button" class="btn btn-primary btn-small" onclick="cercaPerBarcode('${p.code}')">
+              Vedi scheda completa
+            </button>
+          </article>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
 async function cercaPerBarcode(codice) {
+  if (ricercaInCorso) return;
   const barcode = codice.replace(/\s+/g, "");
+  const cacheKey = `off_barcode_${barcode}`;
+  const cached = sessionStorage.getItem(cacheKey);
+
   risultatoEl.innerHTML = "";
+
+  if (cached) {
+    renderSchedaProdotto(JSON.parse(cached), barcode);
+    risultatoEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  ricercaInCorso = true;
+  impostaPulsantiDisabilitati(true, "Ricerca in corso…");
   impostaStato(`Ricerca del codice a barre ${barcode} su Open Food Facts…`);
 
   try {
     const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`;
     const res = await fetch(url);
+    if (res.status === 429) {
+      impostaStato("Troppe ricerche ravvicinate: attendi qualche secondo prima di riprovare.", "errore");
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const json = await res.json();
@@ -140,22 +261,42 @@ async function cercaPerBarcode(codice) {
       return;
     }
 
+    sessionStorage.setItem(cacheKey, JSON.stringify(json.product));
     renderSchedaProdotto(json.product, barcode);
     risultatoEl.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     console.error(err);
     impostaStato("Il servizio Open Food Facts non risponde al momento. Riprova più tardi.", "errore");
+  } finally {
+    ricercaInCorso = false;
+    avviaCooldown(3);
   }
 }
 
 async function cercaPerNome(nomeQuery) {
+  if (ricercaInCorso) return;
+  const cacheKey = `off_search_${nomeQuery.toLowerCase()}`;
+  const cached = sessionStorage.getItem(cacheKey);
+
   listaEl.innerHTML = "";
   risultatoEl.innerHTML = "";
+
+  if (cached) {
+    renderListaProdotti(JSON.parse(cached), nomeQuery);
+    return;
+  }
+
+  ricercaInCorso = true;
+  impostaPulsantiDisabilitati(true, "Ricerca in corso…");
   impostaStato(`Ricerca di "${nomeQuery}" su Open Food Facts…`);
 
   try {
     const url = `https://it.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(nomeQuery)}&search_simple=1&action=process&json=1&page_size=6&fields=code,product_name,product_name_it,brands,quantity,nutriscore_grade,image_front_small_url`;
     const res = await fetch(url);
+    if (res.status === 429) {
+      impostaStato("Troppe ricerche ravvicinate: attendi qualche secondo prima di riprovare.", "errore");
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const json = await res.json();
@@ -166,32 +307,14 @@ async function cercaPerNome(nomeQuery) {
       return;
     }
 
-    impostaStato(`Trovati ${prodotti.length} prodotti per "${nomeQuery}". Clicca su un risultato per aprire la scheda dettagliata.`, "ok");
-
-    listaEl.innerHTML = `
-      <div class="grid-3">
-        ${prodotti.map(p => {
-          const nome = p.product_name_it || p.product_name;
-          const marca = p.brands || "Marca N.D.";
-          const nutri = p.nutriscore_grade ? p.nutriscore_grade.toUpperCase() : "N.D.";
-          return `
-            <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
-              <div>
-                <span class="badge badge-green">Nutri-Score: ${nutri}</span>
-                <h3 style="margin-top:0.5rem;">${nome}</h3>
-                <p style="margin:0; font-size:0.85rem; color:var(--colore-testo-tenue);">${marca}${p.quantity ? " · " + p.quantity : ""}</p>
-              </div>
-              <button type="button" class="btn btn-primary btn-small" onclick="cercaPerBarcode('${p.code}')">
-                Vedi scheda completa
-              </button>
-            </article>
-          `;
-        }).join("")}
-      </div>
-    `;
+    sessionStorage.setItem(cacheKey, JSON.stringify(prodotti));
+    renderListaProdotti(prodotti, nomeQuery);
   } catch (err) {
     console.error(err);
     impostaStato("Il servizio di ricerca Open Food Facts non risponde al momento. Riprova più tardi.", "errore");
+  } finally {
+    ricercaInCorso = false;
+    avviaCooldown(3);
   }
 }
 
@@ -213,7 +336,7 @@ formEl.addEventListener("submit", e => {
   avviaRicerca(inputEl.value);
 });
 
-document.querySelectorAll(".preset-btn").forEach(btn => {
+presetBtns.forEach(btn => {
   btn.addEventListener("click", () => {
     const q = btn.dataset.query;
     inputEl.value = q;

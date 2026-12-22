@@ -166,22 +166,27 @@ h3 { font-size: 1.15rem; margin-bottom: 0.5rem; }
   font-size: 0.95rem;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.15s ease, background-color 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
 }
-.btn:active { transform: scale(0.98); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .btn-primary {
   background: var(--colore-primario);
   color: #fff;
 }
-.btn-primary:hover { background: var(--colore-primario-hover); }
+.btn-primary:hover:not(:disabled) { background: var(--colore-primario-hover); }
 
 .btn-secondary {
   background: transparent;
   border-color: var(--colore-primario);
   color: var(--colore-primario);
 }
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--colore-primario);
   color: #fff;
 }
@@ -202,6 +207,38 @@ select {
   font-size: 0.95rem;
   background: #fff;
   color: var(--colore-testo);
+}
+
+/* === BRAND PILL (Logo / Monogramma + Nome) === */
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.7rem 0.25rem 0.25rem;
+  background: var(--colore-sfondo);
+  border: 1px solid var(--colore-bordo);
+  border-radius: 999px;
+  max-width: 100%;
+}
+.brand-monogram {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--colore-testo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* === CONTROLLI QUANTITÀ IN GRAMMI === */
