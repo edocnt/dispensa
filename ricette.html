@@ -26,33 +26,37 @@
   </header>
 
   <main id="contenuto" class="container">
-    <h1>Idee in cucina</h1>
-    <p class="lead">Incrociamo gli alimenti freschi e i prodotti confezionati del tuo carrello per mostrarti cosa puoi preparare e quanto tempo serve circa.</p>
+    <h1>Cosa puoi cucinare oggi</h1>
+    <p class="lead">Incrociamo gli ingredienti freschi e confezionati del tuo carrello per mostrarti solo le idee pertinenti e il tempo stimato.</p>
 
     <div id="stato-ricette" class="status-box" role="status" aria-live="polite">
       Caricamento delle ricette…
     </div>
 
     <div class="card" style="margin-bottom: 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
-      <p id="testo-riepilogo" style="margin:0; font-size:0.95rem;"></p>
-      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:center;">
+      <p id="testo-riepilogo" style="margin:0; font-size:0.94rem;"></p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
         <label class="check-pill" for="filtro-ricette-veg">
           <input type="checkbox" id="filtro-ricette-veg">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           Solo vegetariane
         </label>
         <a href="pianificatore.html" class="btn btn-secondary btn-small">Modifica spesa</a>
       </div>
     </div>
 
-    <section aria-labelledby="titolo-pronte" style="margin-bottom: 2rem;">
-      <h2 id="titolo-pronte">Pronte con quello che hai (o quasi)</h2>
+    <section aria-labelledby="titolo-pronte" style="margin-bottom: 1.75rem;">
+      <h2 id="titolo-pronte">Consigliate per il tuo carrello</h2>
       <div id="griglia-ricette-compatibili" class="grid-3"></div>
     </section>
 
-    <section aria-labelledby="titolo-tutte">
-      <h2 id="titolo-tutte">Tutte le ricette</h2>
+    <details id="details-altre" class="disclosure">
+      <summary>
+        <span>Esplora tutto il ricettario (<span id="conteggio-altre">0</span> ricette)</span>
+        <span class="badge">Apri / Chiudi</span>
+      </summary>
       <div id="griglia-ricette-tutte" class="grid-3"></div>
-    </section>
+    </details>
   </main>
 
   <footer class="site-footer">
